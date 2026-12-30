@@ -1,0 +1,46 @@
+{
+  "name": "regulars",
+  "version": "0.1.0",
+  "private": true,
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "copy-map-worker": "node scripts/copy-map-worker.mjs",
+    "predev": "npm run copy-map-worker",
+    "dev": "next dev",
+    "prebuild": "npm run copy-map-worker",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:e2e": "playwright test",
+    "pretypecheck": "next typegen"
+  },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "6.0.1",
+    "@fontsource/bagel-fat-one": "6.0.1",
+    "@supabase/supabase-js": "2.121.0",
+    "maplibre-gl": "6.23.1",
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@electric-sql/pglite": "0.6.4",
+    "@playwright/test": "1.66.1",
+    "@types/node": "22.20.8",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.17.0",
+    "eslint-config-next": "16.5.3",
+    "fast-check": "5.0.1",
+    "prettier": "3.10.3",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

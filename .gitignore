@@ -1,0 +1,12 @@
+node_modules
+.next
+.env*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+public/maplibre
+supabase/.temp
+test-results
+playwright-report
+.claude/settings.local.json
+.lighthouse
