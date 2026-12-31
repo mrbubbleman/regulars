@@ -5,6 +5,7 @@ export type RepoErrorCode =
   | "not-found"
   | "invite-invalid"
   | "invite-own"
+  | "username-taken"
   | "rate-limited"
   | "storage-full"
   | "unavailable";
