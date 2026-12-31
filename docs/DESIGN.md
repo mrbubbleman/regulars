@@ -1,7 +1,7 @@
 # Design
 
 One idea: enamel cups on a cool steel counter. The cup is the only loud thing. Everything around it is flat, pale and typographic.
-KICKOFF section 7 fixes the palette, and docs/SPEC-V2.md the typeface. This file says how they are used. Values live in `src/styles/tokens.css`.
+This file says how the palette and the typeface are used. Values live in `src/styles/tokens.css`.
 
 ## Principles
 1. **The cup carries the data.** Its crema is what the coffee tasted of. Its rim is the verdict. Nothing else on screen is decorative.

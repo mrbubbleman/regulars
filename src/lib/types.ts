@@ -1,4 +1,4 @@
-// Shared contract, frozen after Phase 0. Changes go through the tech lead and are announced in docs/TEAM.md.
+// The types every part of the app shares, in the demo and with Supabase.
 import type { FlavourId } from "./flavours";
 
 export const DRINKS = [

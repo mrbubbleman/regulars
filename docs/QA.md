@@ -31,18 +31,18 @@ Mocked, and named as such in the tests: café search, full and blocked storage, 
 
 ## Defects
 
-| Id | Severity | Owner | Summary | Status |
-|---|---|---|---|---|
-| Q1 | High | design-1 | A double tap answers two comparisons | fixed (`rank.spec.ts`, both sizes) |
-| Q2 | High | design-1 | Leaving the comparisons with Back shows the old order | fixed (`rank.spec.ts`, both sizes) |
-| Q3 | High | design-1 | "Add a photo" and "Show N cafés" have no accessible name | fixed (`log.spec.ts` and `map.spec.ts`, both sizes) |
-| Q4 | High | design-1 | Two tabs sharing a draft overwrite one coffee | fixed (`attack.spec.ts`, both sizes) |
-| Q10 | High | design-1 | Editing the form while a save is still going stores a second coffee | fixed (`attack.spec.ts`, both sizes) |
-| Q5 | Medium | design-1 | Back leaves the app after logging from an opened /add | fixed (`attack.spec.ts`, both sizes) |
-| Q6 | Medium | design-1, design-2 | Long café names and addresses push pages sideways | fixed (`attack.spec.ts`, both sizes) |
-| Q7 | Low | design-1 | Map credit links are 24 px high, not 44 | fixed (`a11y.spec.ts`, phone) |
-| Q9 | Low | design-3 | Resetting the demo in Settings keeps a half-written coffee | fixed by the lead, retested |
-| Q8 | Low | design-1 | The note field counts emoji twice | fixed (`attack.spec.ts`, both sizes) |
+| Id | Severity | Summary | Status |
+|---|---|---|---|
+| Q1 | High | A double tap answers two comparisons | fixed (`rank.spec.ts`, both sizes) |
+| Q2 | High | Leaving the comparisons with Back shows the old order | fixed (`rank.spec.ts`, both sizes) |
+| Q3 | High | "Add a photo" and "Show N cafés" have no accessible name | fixed (`log.spec.ts` and `map.spec.ts`, both sizes) |
+| Q4 | High | Two tabs sharing a draft overwrite one coffee | fixed (`attack.spec.ts`, both sizes) |
+| Q10 | High | Editing the form while a save is still going stores a second coffee | fixed (`attack.spec.ts`, both sizes) |
+| Q5 | Medium | Back leaves the app after logging from an opened /add | fixed (`attack.spec.ts`, both sizes) |
+| Q6 | Medium | Long café names and addresses push pages sideways | fixed (`attack.spec.ts`, both sizes) |
+| Q7 | Low | Map credit links are 24 px high, not 44 | fixed (`a11y.spec.ts`, phone) |
+| Q9 | Low | Resetting the demo in Settings keeps a half-written coffee | fixed (`account.spec.ts`, both sizes) |
+| Q8 | Low | The note field counts emoji twice | fixed (`attack.spec.ts`, both sizes) |
 
 ### Q1. A double tap answers two comparisons
 - Steps: open /map, press Log, save Marrow & Moth as "I'd go back". On the first question, double tap the upper café.
@@ -80,12 +80,12 @@ Mocked, and named as such in the tests: café search, full and blocked storage, 
 | /rank/[key] | 155 | 1268 | none |
 | /coffee/[id]/edit | none | 1098 | 1458 |
 
-- Cause: no wrapping in `ranked-list.module.css` `.text` (design-2), `rank-screen.module.css` `.choice` and `edit-screen.module.css` `.cafe` (design-1).
+- Cause: no wrapping in `ranked-list.module.css` `.text`, `rank-screen.module.css` `.choice` and `edit-screen.module.css` `.cafe`.
 - Not affected at the same limits: a 40-letter name, a 60-letter city, a 280-letter note and a 280-letter comment.
 
 ### Q7. Map credit links are 24 px high
 - Steps: measure "© OpenStreetMap", "OpenFreeMap" and "© OpenMapTiles" on /map at 390 px.
-- Expected: 44 px (KICKOFF section 10). Actual: 24 px, which still meets the WCAG 2.2 AA minimum.
+- Expected: 44 px (our own rule). Actual: 24 px, which still meets the WCAG 2.2 AA minimum.
 - Evidence: `a11y.spec.ts`, "touch targets on map are at least 44 px", failed with `© OpenStreetMap 104x24`.
 
 ### Q8. The note field counts emoji twice
@@ -104,6 +104,6 @@ Mocked, and named as such in the tests: café search, full and blocked storage, 
 - Expected: one coffee, as only one was drunk. Actual: two, `Expected length: 14, Received length: 15`, at both sizes.
 - Cause, from reading `add/log-form.tsx`: `update` sets the save back to idle whenever nothing is missing, including while it is "saving", so Save works again. The first id is already marked as saved, so the second press gets a new one. Either ignore changes while saving, or leave the saving state alone in `update`.
 
-## Final run, by the lead
+## Final run
 
 2026-12-30, on one fixed version with nobody editing, against the production build: 312 passed, 18 skipped (touch target checks, phone only), 0 failed. Q9 is fixed and its test passes. Real café search was tried through `/api/places` and returned Bristol cafés. Map tiles were real in the screenshots and blank in the tests.
