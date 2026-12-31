@@ -26,7 +26,7 @@ export const USERNAME = /^[a-z0-9_]{3,20}$/;
 /** Scores stay hidden until someone has ranked this many cafes. */
 export const SCORES_FROM = 5;
 
-/** Best first. "I'd go back", "It was fine", "Once was enough". */
+/** Best first. "I'd go back", "It was all right", "Once was enough". */
 export const VERDICTS = ["back", "fine", "once"] as const;
 export type Verdict = (typeof VERDICTS)[number];
 
@@ -325,4 +325,6 @@ export interface CafeScores {
 }
 
 /** One step of placing a cafe. */
-export type RankStep = { kind: "compare"; against: string } | { kind: "done"; position: number };
+export type RankStep =
+  /** skipTo is where the cafe goes if they stop here: the middle of what the answers so far leave open. */
+  { kind: "compare"; against: string; skipTo: number } | { kind: "done"; position: number };
