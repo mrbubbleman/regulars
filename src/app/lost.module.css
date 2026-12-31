@@ -1,0 +1,13 @@
+.lost {
+  display: grid;
+  max-width: var(--prose);
+  justify-items: start;
+  gap: var(--space-4);
+  padding: var(--space-7) var(--gutter);
+}
+
+.lost h1 {
+  font-family: var(--font-display);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-body);
+}

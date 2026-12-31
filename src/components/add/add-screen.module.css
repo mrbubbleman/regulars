@@ -1,0 +1,14 @@
+.loading {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.loading span + span {
+  height: 11rem;
+  border-radius: var(--radius-control);
+  background: var(--glaze);
+}
+
+.loading span + span:nth-child(2) {
+  height: var(--thumb);
+}

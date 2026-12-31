@@ -1,0 +1,27 @@
+.cup {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+/* How wide the coffee sits. The walls lean out, so a fuller cup shows more of it. */
+.coffee {
+  transform-origin: 50px 50px;
+  transition: transform var(--move) var(--ease);
+}
+
+.coffee[data-level="0"] {
+  transform: scale(0.4);
+}
+
+.coffee[data-level="1"] {
+  transform: scale(0.72);
+}
+
+.coffee[data-level="2"] {
+  transform: scale(0.84);
+}
+
+.coffee[data-level="3"] {
+  transform: scale(0.93);
+}

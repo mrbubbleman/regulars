@@ -1,0 +1,90 @@
+.chosen,
+.tray {
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  background: var(--white);
+}
+
+.chosen {
+  display: flex;
+  min-height: var(--button);
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-1) var(--space-2) var(--space-3);
+}
+
+.chosen p {
+  min-width: 0;
+}
+
+.name,
+.address {
+  display: block;
+  line-height: var(--leading-snug);
+}
+
+.name {
+  font-weight: var(--weight-strong);
+}
+
+.address {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.tray {
+  overflow: hidden;
+}
+
+.tray li button {
+  display: flex;
+  width: 100%;
+  min-height: 3rem;
+  align-items: baseline;
+  align-content: center;
+  flex-wrap: wrap;
+  column-gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.others {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.others button {
+  display: flex;
+  min-height: 3rem;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--cobalt);
+  font-weight: var(--weight-strong);
+}
+
+.others button + button {
+  border-left: var(--hairline) solid var(--line);
+}
+
+.tray button:focus-visible {
+  outline-offset: calc(-1 * var(--focus));
+}
+
+.offer {
+  padding-top: var(--space-3);
+}
+
+.offer div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+@media (hover: hover) {
+  .tray button:hover {
+    background: var(--milk);
+  }
+}

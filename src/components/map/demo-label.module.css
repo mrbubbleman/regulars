@@ -1,0 +1,19 @@
+.label {
+  min-height: var(--target);
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  text-decoration: underline;
+  text-decoration-color: var(--steel);
+  text-underline-offset: 0.25em;
+}
+
+.body {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

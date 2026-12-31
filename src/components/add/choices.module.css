@@ -1,0 +1,125 @@
+.tray,
+.verdicts {
+  display: grid;
+}
+
+/* One steel tray with the drinks standing in it. The gaps are the dividers. */
+.tray {
+  overflow: hidden;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--hairline);
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  background: var(--line);
+}
+
+.tray label,
+.verdicts label {
+  position: relative;
+  display: grid;
+  cursor: pointer;
+}
+
+.tray input,
+.verdicts input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.tray span {
+  display: grid;
+  min-height: 3rem;
+  place-items: center;
+  padding: var(--space-1) 0;
+  background: var(--white);
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-tight);
+  text-align: center;
+}
+
+.tray input:checked + span {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.tray input:focus-visible + span,
+.verdicts input:focus-visible + span {
+  outline: var(--focus) solid var(--cobalt);
+}
+
+.tray input:focus-visible + span {
+  outline-offset: calc(-1 * var(--focus));
+}
+
+.tray input:checked:focus-visible + span {
+  outline-color: var(--white);
+  outline-width: var(--stroke);
+  outline-offset: calc(-3 * var(--stroke));
+}
+
+.verdicts input:focus-visible + span {
+  outline-offset: var(--stroke);
+}
+
+.verdicts {
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+.verdicts span {
+  display: flex;
+  min-height: var(--button);
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-1);
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-tight);
+}
+
+.verdicts input:checked + span {
+  border-color: transparent;
+  color: var(--white);
+}
+
+.verdicts input:checked + span svg {
+  color: var(--white);
+}
+
+.goBack input:checked + span {
+  background: var(--cherry);
+}
+
+.once input:checked + span {
+  background: var(--ink);
+}
+
+@media (max-width: 22rem) {
+  .tray span {
+    font-size: var(--text-caption);
+  }
+
+  .verdicts span {
+    font-size: var(--text-small);
+  }
+}
+
+@media (max-width: 21.5rem) {
+  .tray {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (hover: hover) {
+  .tray input:not(:checked):hover + span,
+  .verdicts input:not(:checked):hover + span {
+    background: var(--milk);
+  }
+}

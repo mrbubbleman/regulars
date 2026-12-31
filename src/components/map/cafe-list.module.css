@@ -1,0 +1,142 @@
+.list {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-top: var(--hairline) solid var(--line);
+}
+
+.row {
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.row[data-open="true"] {
+  background: var(--milk);
+}
+
+.summary {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--gutter);
+}
+
+.summary:focus-visible {
+  outline-offset: calc(-1 * var(--focus));
+}
+
+.cup {
+  width: 3rem;
+  height: 3rem;
+}
+
+.text {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.name {
+  font-size: var(--text-title);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+}
+
+.verdict {
+  display: flex;
+  gap: var(--space-2);
+  font-size: var(--text-small);
+  line-height: var(--leading-snug);
+}
+
+.verdict svg {
+  margin-top: 0.15em;
+}
+
+.reason {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  line-height: var(--leading-snug);
+}
+
+.details {
+  display: grid;
+  justify-items: start;
+  padding: 0 var(--gutter) var(--space-4) calc(var(--gutter) + 3rem + var(--space-3));
+}
+
+.address {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.coffees {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.details > a {
+  margin-top: var(--space-3);
+}
+
+.coffee {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.coffee > svg {
+  margin-top: 0.3em;
+}
+
+.who strong {
+  font-weight: var(--weight-strong);
+}
+
+.what {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.photo {
+  width: 100%;
+  max-height: 14rem;
+  margin-top: var(--space-2);
+  border-radius: var(--radius-small);
+  object-fit: cover;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-4);
+  overflow-y: auto;
+  padding: var(--space-3) var(--gutter) var(--space-5);
+}
+
+.emptyCup {
+  width: 5rem;
+  height: 5rem;
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.placeholder span {
+  width: 45%;
+  height: 1rem;
+  border-radius: var(--radius-small);
+  background: var(--glaze);
+}
+
+@media (hover: hover) {
+  .summary:hover {
+    background: var(--milk);
+  }
+}

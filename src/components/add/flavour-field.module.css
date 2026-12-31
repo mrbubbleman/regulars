@@ -1,0 +1,76 @@
+/* The cup drawing has clear space around it, so its column can be a little narrower than the cup. */
+.around {
+  --cup: clamp(5.5rem, 100vw - 14.4rem, 10rem);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--cup) * 0.84) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.around ul {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.around button {
+  display: flex;
+  text-align: right;
+  width: 100%;
+  min-height: var(--target);
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-radius: var(--radius-control);
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-tight);
+}
+
+/* Mirrored, so both columns of colour stand next to the cup. */
+.around ul:last-child button {
+  flex-direction: row-reverse;
+  text-align: left;
+  padding: 0 var(--space-2) 0 var(--space-1);
+}
+
+.around button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.swatch {
+  flex: none;
+  width: var(--swatch);
+  height: var(--swatch);
+  border-radius: var(--radius-full);
+  box-shadow: 0 0 0 var(--hairline) var(--white);
+}
+
+.cup {
+  position: relative;
+  z-index: 1;
+  justify-self: center;
+  width: var(--cup);
+  height: var(--cup);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .around button[aria-pressed="false"]:hover {
+    background: var(--glaze);
+  }
+}
+
+@media (min-width: 60rem) {
+  .around {
+    --cup: 15rem;
+    gap: var(--space-3);
+  }
+
+  .around button,
+  .around ul:last-child button {
+    padding-inline: var(--space-3);
+    font-size: var(--text-body);
+  }
+}

@@ -1,0 +1,192 @@
+/* Phone first: the map fills the screen, the list is a panel over it, the main action stays at the bottom. */
+.screen {
+  --bar: calc(var(--button) + var(--space-3) * 2 + var(--safe-bottom));
+  --panel-height: 56%;
+  --map-covered: var(--panel-height);
+  position: relative;
+  display: grid;
+  height: 100dvh;
+  grid-template-rows: auto minmax(0, 1fr);
+  overflow: clip;
+}
+
+.screen[data-height="peek"] {
+  --panel-height: calc(var(--bar) + 6.25rem);
+}
+
+/* A strip of map stays, with the credit on it. */
+.screen[data-height="full"] {
+  --panel-height: calc(100% - 3rem);
+  --map-controls: hidden;
+}
+
+/* Nothing to see behind the panel, so it takes the room. */
+.screen[data-map="none"],
+.screen:has([data-status="no-webgl"]) {
+  --panel-height: 100%;
+}
+
+.header {
+  display: flex;
+  min-height: calc(var(--target) + var(--space-1) * 2 + var(--safe-top));
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: calc(var(--space-1) + var(--safe-top)) var(--gutter) var(--space-1);
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.wordmark {
+  font-family: var(--font-display);
+  font-size: var(--text-heading);
+  font-weight: var(--weight-body);
+  line-height: var(--leading-tight);
+}
+
+.map {
+  position: relative;
+  grid-area: 2 / 1;
+  overflow: clip;
+  background: var(--map-land);
+}
+
+.map[data-status="no-tiles"] {
+  background: var(--glaze);
+}
+
+.credit {
+  position: absolute;
+  right: 0;
+  bottom: var(--map-covered);
+}
+
+.map[data-status="no-webgl"] .credit {
+  display: none;
+}
+
+.trouble {
+  padding: 0 var(--gutter) var(--space-3);
+}
+
+.bar {
+  position: relative;
+  z-index: 2;
+  align-self: end;
+  grid-area: 2 / 1;
+  padding: var(--space-3) var(--gutter) calc(var(--space-3) + var(--safe-bottom));
+  border-top: var(--hairline) solid var(--line);
+  background: var(--white);
+}
+
+.notice {
+  position: absolute;
+  z-index: 3;
+  top: calc(var(--space-7) + var(--space-5) + var(--safe-top));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.notice p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--white);
+  font-weight: var(--weight-strong);
+  box-shadow: var(--lift-pin);
+}
+
+.waiting {
+  padding: var(--space-3) var(--gutter) var(--space-5);
+}
+
+.filters {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0 var(--gutter) var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--glaze);
+}
+
+.filters label {
+  position: relative;
+  display: grid;
+  min-height: var(--target);
+  cursor: pointer;
+}
+
+.filters input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.filters span {
+  display: grid;
+  place-items: center;
+  padding: var(--space-1);
+  border-radius: var(--radius-control);
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-tight);
+  text-align: center;
+}
+
+.filters input:checked + span {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.filters input:focus-visible + span {
+  outline: var(--focus) solid var(--cobalt);
+  outline-offset: var(--stroke);
+}
+
+/* Side by side: wide screens, and short ones such as a phone on its side or a zoomed laptop. */
+@media (min-width: 60rem), (min-width: 40rem) and (max-height: 34rem) {
+  .screen,
+  .screen[data-height] {
+    --map-covered: 0px;
+    --map-controls: visible;
+    grid-template-columns: min(var(--rail), 50%) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .header,
+  .bar {
+    border-right: var(--hairline) solid var(--line);
+    background: var(--white);
+  }
+
+  .header {
+    border-bottom: 0;
+  }
+
+  .map {
+    grid-area: 1 / 2 / -1 / -1;
+  }
+
+  .bar {
+    grid-area: 3 / 1;
+  }
+
+  .notice {
+    top: var(--space-5);
+    left: calc(50% + min(var(--rail), 50%) / 2);
+  }
+}
+
+@media (min-width: 60rem) and (min-height: 34.01rem) {
+  .header {
+    padding-block: var(--space-6) var(--space-5);
+  }
+
+  .wordmark {
+    font-size: var(--text-wordmark);
+  }
+}

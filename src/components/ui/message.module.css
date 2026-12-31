@@ -1,0 +1,20 @@
+.message {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-1) var(--space-3);
+  align-items: start;
+  padding: var(--space-3);
+  border: var(--stroke) solid var(--ink);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  font-size: var(--text-small);
+  line-height: var(--leading-snug);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2;
+  gap: var(--space-2);
+  margin: 0 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-3));
+}

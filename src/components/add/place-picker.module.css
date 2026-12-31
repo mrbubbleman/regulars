@@ -1,0 +1,47 @@
+.frame {
+  position: relative;
+  overflow: hidden;
+  height: 14rem;
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  background: var(--glaze);
+}
+
+.map {
+  height: 100%;
+}
+
+.pin {
+  display: block;
+  width: 3rem;
+  height: 3rem;
+  cursor: grab;
+}
+
+.credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+}
+
+.nudges {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.nudges button {
+  display: grid;
+  min-height: var(--target);
+  place-items: center;
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  color: var(--cobalt);
+}
+
+.trouble {
+  margin-top: var(--space-2);
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+}

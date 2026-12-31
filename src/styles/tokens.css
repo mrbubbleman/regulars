@@ -1,0 +1,101 @@
+/* The only place with raw values. docs/DESIGN.md says what each one is for. */
+:root {
+  /* Colour */
+  --milk: #f4f7fa;
+  --glaze: #dce6ee;
+  --white: #ffffff;
+  --ink: #16213f;
+  --cobalt: #2b46d1;
+  --cherry: #c8203c;
+  --ink-soft: #4b5a78;
+  --steel: #6e839e;
+  --line: #c9d6e2;
+  --cobalt-deep: #2036a8;
+  --backdrop: rgb(22 33 63 / 45%);
+
+  /* Inside the cup */
+  --cup-coffee: #2a1a1c;
+  --cup-foam: #fff3dc;
+
+  /* Type */
+  --font-body: var(--font-instrument), var(--font-instrument-ext), system-ui, sans-serif;
+  --font-display: var(--font-bagel), var(--font-body);
+  --text-caption: 0.8125rem;
+  --text-small: 0.875rem;
+  --text-body: 1rem;
+  --text-title: 1.125rem;
+  --text-heading: 1.625rem;
+  --text-wordmark: 2.75rem;
+  --leading-tight: 1.15;
+  --leading-snug: 1.35;
+  --leading-body: 1.5;
+  --weight-body: 400;
+  --weight-label: 550;
+  --weight-strong: 650;
+
+  /* Space */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --gutter: var(--space-4);
+
+  /* Size */
+  --target: 2.75rem;
+  --button: 3.5rem;
+  --thumb: 3rem;
+  --icon: 1.25rem;
+  --swatch: 1rem;
+  --rail: 27rem;
+  --form: 65rem;
+  --dialog: 30rem;
+  --prose: 34rem;
+
+  /* Shape */
+  --hairline: 1px;
+  --stroke: 2px;
+  --focus: 3px;
+  --radius-small: 6px;
+  --radius-control: 10px;
+  --radius-panel: 20px;
+  --radius-full: 999px;
+
+  /* Depth */
+  --lift-pin: 0 1px 2px rgb(22 33 63 / 28%);
+  --lift-panel: 0 0 0 1px rgb(22 33 63 / 8%), 0 -2px 14px rgb(22 33 63 / 14%);
+
+  /* Motion */
+  --quick: 120ms;
+  --move: 220ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.3, 1);
+
+  /* Set by src/components/ui/keyboard-inset.tsx while an on-screen keyboard covers the page. */
+  --keyboard-inset: 0px;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+}
+
+@media (min-width: 60rem) {
+  :root {
+    --gutter: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --quick: 0ms;
+    --move: 0ms;
+  }
+}
+
+/* Map background. Cooler and paler than the cups, so the cups are what you see. */
+:root {
+  --map-land: #ebf0f5;
+  --map-water: #c3d3e1;
+  --map-park: #dde8e8;
+  --map-building: #e4ebf1;
+  --map-road: #ffffff;
+}

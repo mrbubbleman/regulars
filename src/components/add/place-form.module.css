@@ -1,0 +1,48 @@
+.form,
+.field {
+  display: grid;
+}
+
+.form {
+  gap: var(--space-4);
+}
+
+.field {
+  gap: var(--space-2);
+}
+
+.field label,
+.field legend {
+  font-weight: var(--weight-label);
+}
+
+.field input {
+  width: 100%;
+  min-height: 3rem;
+  padding-inline: var(--space-3);
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+}
+
+.field input[aria-invalid="true"] {
+  border: var(--stroke) solid var(--ink);
+}
+
+.field legend + * {
+  margin-top: var(--space-1);
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.problem {
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.actions {
+  display: grid;
+  gap: var(--space-2);
+}

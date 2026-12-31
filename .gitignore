@@ -11,3 +11,4 @@ playwright-report
 .claude/settings.local.json
 .lighthouse
 .vitest
+AGENTS.md

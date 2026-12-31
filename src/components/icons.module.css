@@ -1,0 +1,16 @@
+.icon {
+  flex: none;
+  width: var(--icon);
+  height: var(--icon);
+}
+
+.mark {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  color: var(--ink);
+}
+
+.mark[data-go-back="true"] {
+  color: var(--cherry);
+}

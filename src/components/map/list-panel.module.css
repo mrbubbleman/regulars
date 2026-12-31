@@ -1,0 +1,83 @@
+.panel {
+  position: relative;
+  z-index: 1;
+  grid-area: 2 / 1;
+  align-self: end;
+  height: var(--panel-height);
+  pointer-events: none;
+}
+
+/* Never run as a CSS transition. The script reads the duration and curve from here, so reduced motion applies. */
+.inner {
+  position: relative;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  padding-bottom: var(--bar);
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--white);
+  box-shadow: var(--lift-panel);
+  pointer-events: auto;
+  transition: none var(--move) var(--ease);
+}
+
+/* Covers the gap below while the panel slides down to a lower height. */
+.inner::after {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 100vh;
+  background: var(--white);
+  content: "";
+}
+
+.handle {
+  position: relative;
+  display: grid;
+  height: var(--target);
+  flex: none;
+  place-items: center;
+  color: var(--cobalt);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  touch-action: none;
+}
+
+.grip {
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: var(--radius-full);
+  background: var(--steel);
+}
+
+.inner[data-over-map="false"] {
+  padding-top: var(--space-3);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.inner[data-over-map="false"] .handle {
+  display: none;
+}
+
+@media (min-width: 60rem), (min-width: 40rem) and (max-height: 34rem) {
+  .panel {
+    grid-area: 2 / 1;
+    height: 100%;
+    border-right: var(--hairline) solid var(--line);
+    background: var(--white);
+  }
+
+  .inner {
+    padding-bottom: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .inner::after,
+  .handle {
+    display: none;
+  }
+}

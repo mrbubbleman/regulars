@@ -1,0 +1,97 @@
+.form {
+  position: relative;
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* The Save bar must not cover whatever has the focus. */
+.column :is(button, input, label, textarea) {
+  scroll-margin-bottom: calc(var(--thumb) * 2);
+}
+
+.column {
+  display: grid;
+  min-width: 0;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+/* Sits level with the page heading, which the page renders before the form has loaded. */
+.again {
+  position: absolute;
+  right: calc(-1 * var(--space-3));
+  bottom: 100%;
+  font-size: var(--text-small);
+}
+
+.addNote {
+  justify-self: start;
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.note {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.note label {
+  font-weight: var(--weight-strong);
+}
+
+.note textarea {
+  width: 100%;
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  resize: vertical;
+}
+
+.note p {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.unkept {
+  font-size: var(--text-small);
+  font-weight: var(--weight-label);
+}
+
+.bar {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--gutter));
+  padding: var(--space-3) var(--gutter) calc(var(--space-3) + var(--safe-bottom));
+  border-top: var(--hairline) solid var(--line);
+  background: var(--milk);
+  transform: translateY(calc(-1 * var(--keyboard-inset)));
+}
+
+.clearing {
+  display: grid;
+  gap: var(--space-3);
+}
+
+@media (min-width: 60rem) {
+  .form {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+    gap: var(--space-7);
+  }
+
+  .again {
+    bottom: calc(100% + var(--space-5));
+  }
+
+  .column {
+    gap: var(--space-5);
+  }
+
+  .bar {
+    margin-inline: 0;
+    padding-inline: 0;
+    border-top: 0;
+  }
+}

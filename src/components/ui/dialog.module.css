@@ -1,0 +1,61 @@
+.dialog {
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  margin: auto 0 0;
+  border: 0;
+  border-radius: var(--radius-panel) var(--radius-panel) 0 0;
+  background: var(--white);
+  box-shadow: var(--lift-panel);
+  color: var(--ink);
+  overscroll-behavior: contain;
+  padding: 0;
+}
+
+.dialog[data-size="sheet"] {
+  height: 100dvh;
+  border-radius: 0;
+  padding-top: var(--safe-top);
+}
+
+.dialog::backdrop {
+  background: var(--backdrop);
+}
+
+.inside {
+  padding: var(--space-2) var(--space-4) calc(var(--space-5) + var(--safe-bottom));
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-title);
+  line-height: var(--leading-snug);
+}
+
+.close {
+  display: grid;
+  width: var(--target);
+  height: var(--target);
+  margin-right: calc(-1 * var(--space-3));
+  place-items: center;
+}
+
+@media (min-width: 40rem) {
+  .dialog,
+  .dialog[data-size="sheet"] {
+    width: var(--dialog);
+    margin: auto;
+    border-radius: var(--radius-panel);
+  }
+
+  .dialog[data-size="sheet"] {
+    height: min(46rem, 90dvh);
+  }
+
+  .inside {
+    padding-inline: var(--space-5);
+  }
+}

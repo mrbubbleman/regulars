@@ -1,0 +1,29 @@
+.field {
+  scroll-margin-block: var(--space-7);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: var(--space-6);
+  line-height: var(--leading-snug);
+}
+
+.label {
+  font-weight: var(--weight-strong);
+}
+
+.hint {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.problem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
