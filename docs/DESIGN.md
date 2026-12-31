@@ -1,13 +1,13 @@
 # Design
 
 One idea: enamel cups on a cool steel counter. The cup is the only loud thing. Everything around it is flat, pale and typographic.
-KICKOFF section 7 fixes the palette and the typefaces. This file says how they are used. Values live in `src/styles/tokens.css`.
+KICKOFF section 7 fixes the palette, and docs/SPEC-V2.md the typeface. This file says how they are used. Values live in `src/styles/tokens.css`.
 
 ## Principles
 1. **The cup carries the data.** Its crema is what the coffee tasted of. Its rim is the verdict. Nothing else on screen is decorative.
 2. **One colour, one meaning.** Cobalt is something you can press. Cherry is "I'd go back". Ink is what you have chosen. An error never borrows cherry; it is an ink outline with a mark and words.
 3. **Rows and rules, not cards.** Lists are separated by hairlines and space. Only things that float over the map have a shadow.
-4. **The thumb decides.** The main action sits at the bottom centre on both screens, in the same place and the same size.
+4. **The thumb decides.** On a phone the tabs, the main button and both answers to a comparison sit in the lower half.
 
 ## Colour
 | Token | Value | Use |
@@ -26,18 +26,20 @@ KICKOFF section 7 fixes the palette and the typefaces. This file says how they a
 The last four are ink and cobalt mixed with glaze or black; they add no hue. All other colour comes from `src/lib/flavours.ts`.
 
 ## Type
-Bagel Fat One for the wordmark and headings of 24 px and up. Instrument Sans for everything else. Sizes are in rem, so they follow the reader's setting.
+Inter for everything, self-hosted, with its optical size axis, so text of 24 px and up uses the tighter display shapes by itself. With one family, hierarchy comes from size, weight and space. The cup carries the character, so it stands beside the name in `shell/wordmark.tsx` and at the head of a café.
 
-| Token | Size / line | Use |
-|---|---|---|
-| `--text-caption` | 13 / 18 | map credit, field hints |
-| `--text-small` | 14 / 20 | secondary lines, dense options |
-| `--text-body` | 16 / 24 | default, and every input so iOS does not zoom |
-| `--text-title` | 18 / 24 | café names, dialog titles |
-| `--text-heading` | 26 / 30 | Bagel: page headings, wordmark on phones |
-| `--text-wordmark` | 44 / 44 | Bagel: wordmark on desktop |
+| Token | Size | Weight | Use |
+|---|---|---|---|
+| `--text-caption` | 12 | 400, 500 | tab labels, captions under a score |
+| `--text-small` | 13 | 400, 500 | addresses, verdict lines, dense options |
+| `--text-body` | 15 | 400 | default |
+| `--text-input` | 16 | 400 | every field, or iOS zooms in |
+| `--type-title` | 18 | 600 | section headings, dialog titles, with `--track-title` |
+| `--type-score` | 22 | 700 | scores, always with tabular figures |
+| `--type-heading` | 26 | 700 | page headings and wordmark, with `--track-large` |
+| `--text-display` | 36 | 700 | page headings from 960 px |
 
-Weights: 400, 550 for labels and options, 650 for names and buttons.
+Weights: 400 body, 500 labels, 600 names and buttons, 700 headings and scores. Use the `--type` tokens with `font:` so that size, weight and line height travel together. Page headings get a little word spacing, because tight tracking also closes the gaps between words. Scores, counts and positions use tabular figures.
 
 ## Space, shape, depth, motion
 - Space: 4, 8, 12, 16, 24, 32, 48. Page gutter 16 on phones, 32 on desktop. Touch target 44, main button 56.
@@ -50,7 +52,7 @@ Drawn in `src/components/cup/cup.tsx` on a 100 by 100 grid, body centred at 50, 
 
 1. Contact shadow: the silhouette in ink at 16%, moved 2 right and 3 down. No blur.
 2. Handle: a stubby enamel loop at four o'clock, where a right hand would find it.
-3. Rolled rim, radius 40. Cherry when the verdict is "I'd go back", ink when once was enough, steel while undecided or when opinion is tied. Thicker at small sizes.
+3. Rolled rim, radius 40. How much of it is painted says the verdict, so it never rests on colour: all cherry is "I'd go back", half ink is "It was all right", a thin ink line is "Once was enough", and all steel is no verdict. Thicker at small sizes.
 4. Enamel wall, white, with a glaze crescent at the top left where the wall shades itself.
 5. Coffee: a dark disc, then the crema on top, a little smaller. The dark edge that remains is what makes creamy and citrus read as coffee.
 6. Crema: one spiral arm per flavour, sized by weight, blurred together. Up to three flavours go round twice, so two do not read as a yin and yang. A pale thread runs along each join, so four dark flavours still look like four. Darker marbling follows the same arms in every cup, so a single flavour is not a flat disc.
@@ -58,14 +60,20 @@ Drawn in `src/components/cup/cup.tsx` on a 100 by 100 grid, body centred at 50, 
 
 Rules: an empty cup shows a clean enamel base. While logging, one flavour half fills the cup and four fill it; the coffee widens because the walls lean out. Finished cups are always full. A café or person shows at most five flavours, strongest first. The rim is never the only sign of a verdict: words always say it too. The cup is `aria-hidden` wherever text says the same.
 
-The verdict mark for text is a solid cherry on its stem, or an open ring like the mark a cup leaves. The shapes differ, not only the colours.
+Whose verdict: mine on a café, the drinker's on a coffee. A person's own cup is always steel. **Cup key**, beside Filter on the map, explains this where the rims have no words of their own. Everywhere else the words stand beside the cup.
+
+The verdict marks for text repeat the same idea: a cherry on its stem, a half-filled disc and an open ring.
+
+## Shell
+Under 640 px, five tabs along the bottom with Log raised in the middle as a cobalt cup. From 640 px a rail down the side, and from 960 px the rail has words. The open tab has a bar, a solid icon and heavier type. /add and /rank have no tabs, and /coffee has none on a phone, because each has its own control on the bottom edge.
+
+## Feed
+One column of rows, 38rem wide, with For you beside it from 1152 px. An entry reads: who had what and where; address and day; verdict and flavours; note; photo; actions. The day is always a day, never a time. Liking happens in place. Comments open on a page of their own, because the keyboard and the thumb both need the bottom edge. Fifteen entries at a time, and the browser skips drawing the ones off screen.
 
 ## Log a coffee
-Order: photo, café, drink, flavours, verdict, note, Save. All left aligned.
-
-390 wide. The flavours stand in two columns with the cup between them, so it fills where you are looking and tapping.
+Order: photo, café, drink, flavours, verdict, note, Save. All left aligned. At 390 by 844, once a café is chosen, everything up to the verdict is in view above Save.
 ```
-| < Map   Log a coffee   Start again |
+| < Back   Log a coffee  Start again |
 | [camera] Add a photo               |
 | Café                               |
 |  Tidewheel, Gaol Ferry St   Change |
@@ -73,53 +81,36 @@ Order: photo, café, drink, flavours, verdict, note, Save. All left aligned.
 |  [Espresso|Filter |Flat w.|Latte ] |   one steel tray, eight cells
 |  [Cappucc.|Cortado|Cold br|Else  ] |
 | Flavours                 up to four|
-|  Chocolate o  .--------.  o Floral |
-|  Nutty     o ( the cup  ) o Tea    |
-|  Caramel   o  '--------'\ o Spicy  |
-|  ...                          ...  |
-| [ I'd go back  ][ Once was enough ]|
-| Add a note                         |
+|  o Chocolate .--------. o Stone fr.|
+|  o Nutty    ( the cup  ) o Floral  |
+|  o Caramel   '--------'\ o Tea-like|
+| Would you go back?                 |
+| [I'd go back][All right][Once     ]|
 |====================================|
 | [          Save coffee           ] |   sticky, above keyboard and safe area
 ```
-1440 wide. Two columns, 1040 in total. Photo, café and drink on the left; flavours around a larger cup, verdict, note and Save on the right. Tab order is the same as on a phone.
+The left flavour column used to be right aligned, to hug the cup. Its names had no common starting edge, so finding one meant reading each. Both columns now read swatch then name, like a plain grid, and the cup still fills in the middle.
 
-The verdict has no visible label until it is missing, because the two options say it. Flavour names sit against their swatch. Verdict and Save are 48 and 56 px tall. The Save bar never covers the control that has the focus.
-```
-| < Map                                                  |
-| Log a coffee                               Start again |
-| photo, large            |  Flavours                    |
-| Café                    |   o  o     ( cup )    o  o   |
-| Drink                   |  verdict, note               |
-|                         |  [ Save coffee ]             |
-```
+If Save is pressed early, the message sits in the bar and the page scrolls by as much as that bar covers, so the first missing choice is always in view.
+
+1440 wide: two columns, 1040 in total. Photo, café and drink on the left; flavours round a larger cup, verdict, note and Save on the right.
+
+## Compare
+One question, two targets stacked in the lower half, the café just logged always first. Not side by side: names of 40 characters need the width, and one thumb reaches both. Every answer is saved as it is given and kept in the address, so leaving, reloading or Back loses nothing. A second tap within 400 ms is ignored, because it would answer a question nobody has read. It ends on the café's place among its neighbours, with its score.
 
 ## Map
-390 wide. The map fills the screen. The list is a panel over it with three heights, moved by a button or a drag. The credit rides on the top edge of the panel, so it is never covered. If there is no map to show, the panel takes the whole height.
-```
-| Regulars                 Demo data |
-|                                [+] |
-|     (cup)      (cup)           [-] |
-|  (cup)    (cup)                    |
-|                    © OpenStreetMap |
-|----------------==------------------|
-| [ Everyone | Just me | New to me ] |
-| (cup) Tidewheel                    |
-|       You, Priya and 3 more ...    |
-|------------------------------------|
-| [         Log a coffee           ] |
-```
-1440 wide. A 432 px panel on the left at full height, with the wordmark at the top and Log a coffee at the bottom. The map takes the rest.
+On a phone the map fills the screen and the list is a panel over it with three heights, moved by a button or a drag. From 960 px the panel is a 432 px column at full height. Everyone, Been, Want to try and For you share one row; what the order is, the cup key and the filter share the next. Been is numbered, with a line where each verdict begins.
 
-Selecting a café opens its row in place: address, Log a coffee here, then the latest coffees with their notes. The list scrolls so the name is in view and nothing else moves. The pin grows and gains its name.
+Filters: any choice within a group, every group at once, all on the same coffee. They apply behind the sheet as they are pressed, and the button says how many cafés are left.
 
-The map is OpenFreeMap Positron with our colours (`--map-*` tokens), sentence case labels and no road shields. Cups are the only strong colour on it. Only pins that overlap are grouped: the leading cup in front, one behind, and a count. A group zooms in when pressed.
+The map is OpenFreeMap Positron with our colours (`--map-*` tokens), sentence case labels and no road shields. Only pins that overlap are grouped. Trouble with the map is reported in the panel, so it never covers a pin.
 
-Trouble with the map is reported in the list panel, so it never covers a pin.
+## Café
+Name with its cup, then three figures on one tray: You, People you follow, Predicted for you. Each says how many people it comes from, or why it is missing. Then who has been, and the coffees. On a phone "Log a coffee here" waits above the tabs; on a wide screen it stands with the other buttons.
 
 ## Checked against the banned list
 - Gradients appear only as the blurred crema inside a cup. No glass, glow or blobs.
-- No cards: rows, one tray and one panel. Two shadows, each for a thing that floats.
+- No cards: rows, trays and one panel. The two answers in a comparison are buttons. Two shadows, each for a thing that floats.
 - No capitals for labels, no middle dots, no arrows on buttons, no accented word in a heading, no emoji.
 - Icons are a small hand-drawn set used only where a word would not fit or where they mark a state.
 - Nothing moves on load.
@@ -130,3 +121,6 @@ Trouble with the map is reported in the list panel, so it never covers a pin.
 - Map labels were in capitals, as Positron ships them. They now follow our own rule.
 - The message for missing tiles sat on the map and hid a pin. It moved into the panel.
 - Errors were red. Red is cherry, and cherry is a compliment here.
+- The day of a coffee had a line to itself under the actions, which cost one entry in four on a phone. It follows the address.
+- The map's key was a button on the map and covered pins. It moved into the panel.
+- Bagel Fat One carried the headings until the owner chose Inter. The heading sizes grew apart and the cup joined the wordmark to replace the character it gave.
