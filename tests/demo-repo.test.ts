@@ -1,48 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import { SAMPLE_INVITE_CODE } from "@/lib/demo-data";
 import { DemoRepo } from "@/lib/demo-repo";
-import { friendsByCloseness, suggestions } from "@/lib/taste";
-import type { CoffeeEdit, NewCafe, NewCoffee, Snapshot } from "@/lib/types";
+import { suggestions } from "@/lib/taste";
+import type { CoffeeEdit, NewCafe, NewCoffee, ProfileEdit, Snapshot } from "@/lib/types";
+import { FakeStorage } from "./helpers/fake-storage";
 
-/** localStorage as browsers behave: string values, a shared character limit, and a throw when it is passed. */
-class FakeStorage implements Storage {
-  readonly #items = new Map<string, string>();
-  constructor(private limit = 5_000_000) {}
-  get length() {
-    return this.#items.size;
-  }
-  get used() {
-    return [...this.#items].reduce((sum, [key, value]) => sum + key.length + value.length, 0);
-  }
-  setLimit(limit: number) {
-    this.limit = limit;
-  }
-  key(index: number) {
-    return [...this.#items.keys()][index] ?? null;
-  }
-  getItem(key: string) {
-    return this.#items.get(key) ?? null;
-  }
-  setItem(key: string, value: string) {
-    const current = this.#items.get(key);
-    const freed = current === undefined ? 0 : key.length + current.length;
-    if (this.used - freed + key.length + value.length > this.limit) {
-      throw new DOMException("The quota has been exceeded.", "QuotaExceededError");
-    }
-    this.#items.set(key, value);
-  }
-  removeItem(key: string) {
-    this.#items.delete(key);
-  }
-  clear() {
-    this.#items.clear();
-  }
-  dump() {
-    return Object.fromEntries(this.#items);
-  }
-}
-
-const STATE_KEY = "regulars:demo:v1";
+const STATE_KEY = "regulars:demo:v2";
 const ID = "11111111-1111-4111-8111-111111111111";
 const OTHER_ID = "22222222-2222-4222-8222-222222222222";
 const TIDEWHEEL = "demo:tidewheel";
@@ -56,7 +19,7 @@ function draft(changes: Partial<NewCoffee> = {}): NewCoffee {
     cafe: PLACE,
     drink: "Filter",
     flavours: ["berry", "citrus"],
-    goBack: true,
+    verdict: "back",
     note: "Bright",
     photo: null,
     ...changes,
@@ -64,8 +27,10 @@ function draft(changes: Partial<NewCoffee> = {}): NewCoffee {
 }
 
 function edit(changes: Partial<CoffeeEdit> = {}): CoffeeEdit {
-  return { drink: "Latte", flavours: ["creamy"], goBack: false, note: "", photo: { kind: "keep" }, ...changes };
+  return { drink: "Latte", flavours: ["creamy"], verdict: "once", note: "", photo: { kind: "keep" }, ...changes };
 }
+
+const SAM: ProfileEdit = { name: "Sam", username: "sam_okafor", homeCity: null, visibility: "private" };
 
 let storage: FakeStorage;
 let repo: DemoRepo;
@@ -89,9 +54,9 @@ afterEach(() => {
 
 describe("loading", () => {
   test("starts with the sample data, newest first, without leaking who added a café", async () => {
-    const { me, friends, cafes, coffees } = await loaded();
+    const { me, following, cafes, coffees } = await loaded();
     expect(me.name).toBe("Jess Harding");
-    expect(friends).toHaveLength(5);
+    expect(following).toHaveLength(5);
     expect(coffees.map(({ hadAt }) => hadAt)).toEqual(
       coffees
         .map(({ hadAt }) => hadAt)
@@ -113,7 +78,7 @@ describe("loading", () => {
     const before = await loaded();
     const mine = await loaded();
     mine.me.name = "Changed";
-    mine.friends.pop();
+    mine.following.pop();
     mine.coffees[0]?.flavours.push("smoky");
     expect(await loaded()).toEqual(before);
 
@@ -135,7 +100,7 @@ describe("adding a coffee", () => {
       cafeId,
       drink: "Filter",
       flavours: ["berry", "citrus"],
-      goBack: true,
+      verdict: "back",
       note: "Bright",
       photoUrl: null,
       hadAt: "2026-12-30T17:00:00.000Z",
@@ -157,11 +122,11 @@ describe("adding a coffee", () => {
   test("a retry takes newer details, but cannot move the coffee to another café", async () => {
     await repo.addCoffee(draft({ photo: jpeg(10) }));
     vi.setSystemTime(new Date("2026-12-31T17:00:00.000Z"));
-    await repo.addCoffee(draft({ note: "Better cold", goBack: false }));
+    await repo.addCoffee(draft({ note: "Better cold", verdict: "once" }));
     const saved = await findCoffee(ID);
     expect(saved).toMatchObject({
       note: "Better cold",
-      goBack: false,
+      verdict: "once",
       photoUrl: null,
       hadAt: "2026-12-30T17:00:00.000Z",
     });
@@ -189,7 +154,7 @@ describe("adding a coffee", () => {
     const mine = cafes.find(({ placeRef }) => placeRef === TIDEWHEEL);
     const theirs = cafes.find(({ placeRef }) => placeRef === "demo:gannet");
     if (!mine || !theirs) throw new Error("Sample cafés are missing");
-    expect(await repo.addCoffee(draft({ cafe: { ...PLACE, placeRef: TIDEWHEEL } }))).toEqual({ cafeId: mine.id });
+    expect(await repo.addCoffee(draft({ cafe: { ...PLACE, placeRef: TIDEWHEEL } }))).toMatchObject({ cafeId: mine.id });
     const added = await repo.addCoffee(draft({ id: OTHER_ID, cafe: { ...PLACE, placeRef: "demo:gannet" } }));
     expect(added.cafeId).not.toBe(theirs.id);
     const after = await loaded();
@@ -200,7 +165,7 @@ describe("adding a coffee", () => {
   test("can log at a friend's café by id, but not at one that is not there", async () => {
     const theirs = (await loaded()).cafes.find(({ placeRef }) => placeRef === "demo:gannet");
     if (!theirs) throw new Error("Sample café is missing");
-    expect(await repo.addCoffee(draft({ cafe: { id: theirs.id } }))).toEqual({ cafeId: theirs.id });
+    expect(await repo.addCoffee(draft({ cafe: { id: theirs.id } }))).toMatchObject({ cafeId: theirs.id });
     await expect(repo.addCoffee(draft({ id: OTHER_ID, cafe: { id: "nope" } }))).rejects.toMatchObject({
       name: "RepoError",
       code: "not-found",
@@ -307,7 +272,7 @@ describe("editing and deleting", () => {
       cafeId,
       drink: "Latte",
       flavours: ["creamy"],
-      goBack: false,
+      verdict: "once",
       note: "Second thoughts",
       hadAt: "2026-12-30T17:00:00.000Z",
     });
@@ -321,97 +286,61 @@ describe("editing and deleting", () => {
     await repo.deleteCoffee(theirs.id);
     expect(await loaded()).toEqual(before);
   });
-
-  test("renames me, and refuses a blank or long name", async () => {
-    await repo.setName("  Jess H  ");
-    expect((await loaded()).me.name).toBe("Jess H");
-    await expect(repo.setName("   ")).rejects.toMatchObject({ code: "invalid" });
-    await expect(repo.setName("a".repeat(41))).rejects.toMatchObject({ code: "invalid" });
-  });
-});
-
-describe("invites and friends", () => {
-  test("Nadia's invite previews, is accepted once, and brings her coffees", async () => {
-    const before = await loaded();
-    expect(await repo.previewInvite(SAMPLE_INVITE_CODE)).toEqual({ status: "valid", inviterName: "Nadia Rahman" });
-    await repo.acceptInvite(SAMPLE_INVITE_CODE);
-    const after = await loaded();
-    await repo.acceptInvite(SAMPLE_INVITE_CODE);
-    expect(await loaded()).toEqual(after);
-    expect(after.friends).toHaveLength(before.friends.length + 1);
-    expect(after.coffees).toHaveLength(before.coffees.length + 4);
-    expect(await repo.previewInvite(SAMPLE_INVITE_CODE)).toEqual({
-      status: "already-friends",
-      inviterName: "Nadia Rahman",
-    });
-  });
-
-  test("the sample invite still works long after the first load", async () => {
-    await repo.load();
-    vi.setSystemTime(new Date("2027-06-01T09:00:00.000Z"));
-    expect(await repo.previewInvite(SAMPLE_INVITE_CODE)).toMatchObject({ status: "valid" });
-  });
-
-  test("my own invite is recognised until it expires", async () => {
-    const code = await repo.createInvite();
-    expect(code).toMatch(/^[0-9a-f]{32}$/);
-    expect(await repo.createInvite()).not.toBe(code);
-    expect(await repo.previewInvite(code)).toEqual({ status: "own" });
-    await expect(repo.acceptInvite(code)).rejects.toMatchObject({ code: "invite-own" });
-    vi.setSystemTime(new Date("2027-01-13T17:00:00.000Z"));
-    expect(await repo.previewInvite(code)).toEqual({ status: "invalid" });
-    await expect(repo.acceptInvite(code)).rejects.toMatchObject({ code: "invite-invalid" });
-  });
-
-  test("an unknown code is invalid", async () => {
-    expect(await repo.previewInvite("nope")).toEqual({ status: "invalid" });
-    await expect(repo.acceptInvite("nope")).rejects.toMatchObject({ code: "invite-invalid" });
-  });
-
-  test("removing a friend hides their coffees and cafés, but keeps places I have logged", async () => {
-    const { friends, cafes } = await loaded();
-    const priya = friends.find(({ name }) => name === "Priya Nair");
-    if (!priya) throw new Error("Priya is missing");
-    const code = await repo.createInvite();
-    await repo.removeFriend(priya.id);
-    await repo.removeFriend(priya.id);
-    expect(await repo.previewInvite(code)).toEqual({ status: "invalid" });
-    const after = await loaded();
-    expect(after.friends).toHaveLength(friends.length - 1);
-    expect(after.coffees.some(({ userId }) => userId === priya.id)).toBe(false);
-    expect(after.cafes).toHaveLength(cafes.length - 1);
-    expect(after.cafes.map(({ placeRef }) => placeRef)).toContain("demo:mabel");
-    expect(friendsByCloseness(after)).toHaveLength(4);
-  });
 });
 
 describe("export, delete and reset", () => {
-  test("exports my coffees with their cafés, and friends by name only", async () => {
+  test("exports everything of mine and no more of others than their usernames", async () => {
     await repo.addCoffee(draft({ photo: jpeg(10) }));
-    const { me, coffees } = await loaded();
+    const { me, coffees, comments, wants } = await loaded();
     const exported = await repo.exportData();
     expect(exported.exportedAt).toBe("2026-12-30T17:00:00.000Z");
     expect(exported.profile).toEqual(me);
-    expect(exported.friends).toContain("Marcin Zielak");
+    expect(exported.following).toEqual(["islabrennan", "marcin_z", "owenpugh", "priya_nair", "tomellery"]);
+    expect(exported.followers).toContain("callum_reid");
+    expect(exported.followers).not.toContain("grace_adeyemi");
     expect(exported.coffees).toHaveLength(coffees.filter(({ userId }) => userId === me.id).length);
     expect(exported.coffees[0]).toMatchObject({ id: ID, cafe: PLACE });
     expect(exported.coffees[0]?.photoUrl).toMatch(/^data:image\/jpeg/);
     expect(exported.coffees[0]).not.toHaveProperty("userId");
-    expect(exported.coffees[0]?.cafe).not.toHaveProperty("createdBy");
+    expect(Object.keys(exported.coffees[0]?.cafe ?? {}).toSorted()).toEqual([
+      "address",
+      "lat",
+      "lng",
+      "name",
+      "placeRef",
+    ]);
+    expect(exported.rankings.map(({ verdict, position }) => `${verdict} ${position}`)).toEqual([
+      "back 0",
+      "back 1",
+      "back 2",
+      "back 3",
+      "back 4",
+      "fine 0",
+      "once 0",
+      "once 1",
+      "once 2",
+    ]);
+    expect(exported.rankings[0]?.cafe.name).toBe("Tidewheel");
+    expect(exported.wants.map(({ addedAt }) => addedAt)).toEqual(wants.map(({ addedAt }) => addedAt));
+    expect(exported.comments).toEqual(
+      comments.filter(({ author }) => author.id === me.id).map(({ text, createdAt }) => ({ text, createdAt })),
+    );
   });
 
-  test("deleting the account clears everything until a name is chosen", async () => {
+  test("deleting the account removes everything of mine, and the samples do not come back", async () => {
     await repo.addCoffee(draft({ photo: jpeg(1000) }));
     const { me } = await loaded();
     await repo.deleteAccount();
     expect(storage.length).toBe(1);
-    expect(JSON.stringify(storage.dump())).not.toMatch(/Jess|Priya|Corner Hatch/);
+    expect(JSON.stringify(storage.dump())).not.toMatch(new RegExp(`${me.id}|Corner Hatch|Same as ever`));
     const reopened = new DemoRepo(storage);
     expect(await reopened.load()).toBeNull();
     await expect(reopened.addCoffee(draft())).rejects.toMatchObject({ code: "invalid" });
-    await reopened.setName("Sam");
+    expect(await reopened.previewInvite(SAMPLE_INVITE_CODE)).toMatchObject({ status: "valid" });
+    await reopened.saveProfile(SAM);
     const fresh = await loaded(reopened);
-    expect(fresh).toMatchObject({ me: { name: "Sam" }, friends: [], cafes: [], coffees: [] });
+    expect(fresh).toMatchObject({ me: SAM, following: [], followers: [], cafes: [], coffees: [], rankings: [] });
+    expect(fresh).toMatchObject({ wants: [], blocked: [], requests: [], likes: [], comments: [] });
     expect(fresh.me.id).not.toBe(me.id);
     await reopened.acceptInvite(SAMPLE_INVITE_CODE);
     expect(suggestions(await loaded(reopened)).length).toBeGreaterThan(0);
@@ -420,7 +349,7 @@ describe("export, delete and reset", () => {
   test("reset puts the samples back, even when storage was full", async () => {
     const before = await loaded();
     await repo.deleteAccount();
-    await repo.setName("Sam");
+    await repo.saveProfile(SAM);
     await repo.addCoffee(draft({ photo: jpeg(1_000_000) }));
     storage.setLimit(storage.used);
     await repo.reset();
@@ -430,19 +359,29 @@ describe("export, delete and reset", () => {
 });
 
 describe("damaged or blocked storage", () => {
-  test.each(["", "{", "null", "[]", "{}", '{"version":2}', '{"version":1,"startedAt":"soon","me":null}'])(
-    "starts again when the saved state is %j",
-    async (json) => {
-      storage.setItem(STATE_KEY, json);
-      expect((await loaded()).me.name).toBe("Jess Harding");
-    },
-  );
+  test.each([
+    "",
+    "{",
+    "null",
+    "[]",
+    "{}",
+    '{"version":1,"myId":null}',
+    '{"version":2}',
+    '{"version":2,"myId":"nobody"}',
+  ])("starts again when the saved state is %j", async (json) => {
+    storage.setItem(STATE_KEY, json);
+    expect((await loaded()).me.name).toBe("Jess Harding");
+  });
 
   test("one bad entry does not cost the rest", async () => {
     await repo.addCoffee(draft());
-    const saved: { coffees: Record<string, unknown>[]; cafes: unknown[]; friends: unknown } = JSON.parse(
-      storage.getItem(STATE_KEY) ?? "",
-    );
+    const saved: {
+      coffees: Record<string, unknown>[];
+      cafes: unknown[];
+      rankings: unknown[];
+      likes: unknown[];
+      comments: unknown[];
+    } = JSON.parse(storage.getItem(STATE_KEY) ?? "");
     const total = saved.coffees.length;
     const [first, second, third] = saved.coffees;
     if (!first || !second || !third) throw new Error("Sample coffees are missing");
@@ -450,10 +389,18 @@ describe("damaged or blocked storage", () => {
     second.cafeId = "gone";
     third.userId = "stranger";
     saved.cafes.push({ name: "No id" });
+    saved.rankings.push({ userId: "stranger", cafeId: "gone", verdict: "back", position: 0 }, 7);
+    saved.likes.push({ coffeeId: "gone", userId: "stranger" });
+    saved.comments.push({ id: "x", coffeeId: ID, authorId: "stranger", text: "Hello", createdAt: "2026-01-01" });
     storage.setItem(STATE_KEY, JSON.stringify(saved));
-    const { coffees } = await loaded();
-    expect(coffees).toHaveLength(total - 3);
-    expect(coffees[0]?.id).toBe(ID);
+    const state = await loaded();
+    expect(state.coffees.some(({ id }) => id === ID)).toBe(true);
+    for (const { id } of [first, second, third]) expect(state.coffees.some((coffee) => coffee.id === id)).toBe(false);
+    // The likes and comments that pointed at them go too, and rankings close up.
+    const ids = new Set(state.coffees.map(({ id }) => id));
+    expect(state.comments.every(({ coffeeId }) => ids.has(coffeeId))).toBe(true);
+    expect(state.likes.every(({ coffeeId }) => ids.has(coffeeId))).toBe(true);
+    expect(total).toBeGreaterThan(3);
   });
 
   test("says so when the browser blocks storage", async () => {
@@ -466,5 +413,13 @@ describe("damaged or blocked storage", () => {
   test("says so when there is no room to begin", async () => {
     storage.setLimit(100);
     await expect(repo.load()).rejects.toMatchObject({ name: "RepoError", code: "storage-full" });
+  });
+
+  test("version 1 is cleared away, photos included, and other sites' keys are left alone", async () => {
+    storage.setItem("regulars:demo:v1", '{"version":1,"startedAt":"2026-12-01","me":{"id":"a","name":"Jess"}}');
+    storage.setItem(`regulars:demo:v1:photo:${ID}`, "data:image/jpeg;base64,AAAA".padEnd(4_900_000, "A"));
+    storage.setItem("regulars:draft", "kept");
+    expect((await loaded()).me.name).toBe("Jess Harding");
+    expect(Object.keys(storage.dump()).toSorted()).toEqual([STATE_KEY, "regulars:draft"]);
   });
 });

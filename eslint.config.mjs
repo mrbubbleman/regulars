@@ -30,7 +30,7 @@ export default defineConfig([
     },
   },
   {
-    files: ["src/lib/taste.ts"],
+    files: ["src/lib/taste.ts", "src/lib/ranking.ts", "src/lib/scores.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

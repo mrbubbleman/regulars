@@ -1,11 +1,26 @@
 import { describe, expect, test } from "vitest";
 import type { FlavourId } from "@/lib/flavours";
-import { cafeKey, friendsByCloseness, groupCafes, suggestions, tasteMatch, tasteProfile } from "@/lib/taste";
-import type { Cafe, Coffee, Profile, Snapshot } from "@/lib/types";
+import {
+  cafeKey,
+  peopleByCloseness,
+  groupCafes,
+  suggestions,
+  tasteMatch,
+  tasteProfile,
+  weeklyStreak,
+} from "@/lib/taste";
+import type { Cafe, Coffee, Profile, Ranking, Snapshot, Verdict } from "@/lib/types";
 
-const me: Profile = { id: "me", name: "Jess" };
-const priya: Profile = { id: "priya", name: "Priya" };
-const tom: Profile = { id: "tom", name: "Tom" };
+const profile = (id: string, name: string): Profile => ({
+  id,
+  name,
+  username: `user_${id}`,
+  homeCity: null,
+  visibility: "private",
+});
+const me = profile("me", "Jess");
+const priya = profile("priya", "Priya");
+const tom = profile("tom", "Tom");
 const NO_KEYS: ReadonlyMap<string, string> = new Map();
 
 let made = 0;
@@ -13,20 +28,33 @@ function coffee(
   userId: string,
   cafeId: string,
   flavours: FlavourId[],
-  goBack = true,
+  verdict: Verdict = "back",
   day = 1,
   id = `coffee-${(made += 1)}`,
 ): Coffee {
   const hadAt = `2026-03-${String(day).padStart(2, "0")}T09:00:00.000Z`;
-  return { id, userId, cafeId, drink: "Filter", flavours, goBack, note: "", photoUrl: null, hadAt };
+  return { id, userId, cafeId, drink: "Filter", flavours, verdict, note: "", photoUrl: null, hadAt };
 }
 
 function cafe(id: string, placeRef: string | null = null): Cafe {
   return { id, placeRef, name: id, address: null, lat: 51.45, lng: -2.59 };
 }
 
-function snapshot(friends: Profile[], cafes: Cafe[], coffees: Coffee[]): Snapshot {
-  return { me, friends, cafes, coffees };
+function snapshot(following: Profile[], cafes: Cafe[], coffees: Coffee[], rankings: Ranking[] = []): Snapshot {
+  return {
+    me,
+    following,
+    cafes,
+    coffees,
+    rankings,
+    followers: [],
+    requests: [],
+    requested: [],
+    blocked: [],
+    wants: [],
+    likes: [],
+    comments: [],
+  };
 }
 
 /** Three coffees at places nobody else goes, so only flavour counts. */
@@ -49,8 +77,8 @@ describe("cafeKey and groupCafes", () => {
   });
 
   test("duplicate rows become one café with everyone's coffees, newest first", () => {
-    const older = coffee("me", "row-b", ["nutty"], true, 1);
-    const newer = coffee("priya", "row-a", ["nutty"], true, 2);
+    const older = coffee("me", "row-b", ["nutty"], "back", 1);
+    const newer = coffee("priya", "row-a", ["nutty"], "back", 2);
     const groups = groupCafes(snapshot([priya], [cafe("row-b", "osm:N1"), cafe("row-a", "osm:N1")], [older, newer]));
     expect(groups).toHaveLength(1);
     expect(groups[0]).toMatchObject({ key: "osm:N1", cafe: { id: "row-a" }, coffees: [newer, older] });
@@ -64,15 +92,15 @@ describe("cafeKey and groupCafes", () => {
   });
 
   test("a regular who has gone off the place is no longer one, however many coffees they had", () => {
-    const visits = [1, 2, 3, 4].map((day) => coffee("me", "a", ["nutty"], true, day));
-    const turned = coffee("me", "a", ["nutty"], false, 5);
+    const visits = [1, 2, 3, 4].map((day) => coffee("me", "a", ["nutty"], "back", day));
+    const turned = coffee("me", "a", ["nutty"], "once", 5);
     expect(groupCafes(snapshot([], [cafe("a")], visits))[0]?.regulars).toEqual([me]);
     expect(groupCafes(snapshot([], [cafe("a")], [turned, ...visits]))[0]?.regulars).toEqual([]);
   });
 
   test("coffees with the same timestamp are ordered by id", () => {
-    const first = coffee("me", "a", ["nutty"], true, 1, "1");
-    const second = coffee("me", "a", ["nutty"], false, 1, "2");
+    const first = coffee("me", "a", ["nutty"], "back", 1, "1");
+    const second = coffee("me", "a", ["nutty"], "once", 1, "2");
     for (const coffees of [
       [first, second],
       [second, first],
@@ -93,7 +121,7 @@ describe("tasteProfile", () => {
   });
 
   test("a coffee I'd go back for counts more", () => {
-    const profile = tasteProfile([coffee("me", "a", ["citrus"], false), coffee("me", "b", ["nutty"], true)]);
+    const profile = tasteProfile([coffee("me", "a", ["citrus"], "once"), coffee("me", "b", ["nutty"], "back")]);
     expect(profile).toEqual([
       { id: "nutty", weight: 0.8 },
       { id: "citrus", weight: 0.2 },
@@ -121,7 +149,13 @@ describe("tasteMatch", () => {
   test("is unknown until both people have three coffees", () => {
     const mine = habit("me", ["nutty"]);
     const theirs = habit("priya", ["nutty"]);
-    expect(tasteMatch([], [], NO_KEYS)).toEqual({ band: "unknown", shared: [], agreedCafes: [], disagreedCafes: [] });
+    expect(tasteMatch([], [], NO_KEYS)).toEqual({
+      band: "unknown",
+      percent: null,
+      shared: [],
+      agreedCafes: [],
+      disagreedCafes: [],
+    });
     expect(tasteMatch(mine, theirs.slice(0, 2), NO_KEYS).band).toBe("unknown");
     expect(tasteMatch(mine.slice(0, 2), theirs, NO_KEYS).band).toBe("unknown");
     expect(tasteMatch(mine, theirs, NO_KEYS).band).toBe("close");
@@ -136,7 +170,7 @@ describe("tasteMatch", () => {
 
   test("loving a flavour is not the same as putting up with it", () => {
     const fan = habit("me", ["smoky"]);
-    const critic = habit("priya", ["smoky"]).map((entry) => ({ ...entry, goBack: false }));
+    const critic = habit("priya", ["smoky"]).map((entry) => ({ ...entry, verdict: "once" as const }));
     expect(tasteMatch(fan, critic, NO_KEYS)).toMatchObject({ band: "different", shared: [] });
   });
 
@@ -147,16 +181,16 @@ describe("tasteMatch", () => {
   });
 
   test("a flavour that lets me down as often as not is not shared", () => {
-    const mixed = [true, true, false, false].map((goBack) => coffee("me", "a", ["smoky"], goBack));
+    const mixed = (["back", "back", "once", "once"] as const).map((verdict) => coffee("me", "a", ["smoky"], verdict));
     expect(tasteMatch(mixed, habit("tom", ["smoky"]), NO_KEYS).shared).toEqual([]);
   });
 
   test("agreement uses each person's latest verdict, so a change of mind moves the café", () => {
     const keys = new Map([["a", "a"]]);
-    const mine = [coffee("me", "a", ["nutty"], true, 1), coffee("me", "a", ["nutty"], true, 2)];
-    const theirs = [coffee("priya", "a", ["nutty"], true, 3)];
+    const mine = [coffee("me", "a", ["nutty"], "back", 1), coffee("me", "a", ["nutty"], "back", 2)];
+    const theirs = [coffee("priya", "a", ["nutty"], "back", 3)];
     expect(tasteMatch(mine, theirs, keys)).toMatchObject({ agreedCafes: ["a"], disagreedCafes: [] });
-    const turned = [...mine, coffee("me", "a", ["nutty"], false, 4)];
+    const turned = [...mine, coffee("me", "a", ["nutty"], "once", 4)];
     expect(tasteMatch(turned, theirs, keys)).toMatchObject({ agreedCafes: [], disagreedCafes: ["a"] });
   });
 
@@ -172,15 +206,15 @@ describe("tasteMatch", () => {
   test("agreement matters more as shared cafés add up", () => {
     // Same flavours throughout, but opposite verdicts at every café they share.
     const bands = [0, 1, 2, 4, 8].map((count) => {
-      const at = (userId: string, goBack: boolean) =>
+      const at = (userId: string, verdict: Verdict) =>
         Array.from({ length: count }, (_, n) => [
-          coffee(userId, `shared-${n}`, ["nutty"], goBack, 9),
-          coffee(userId, `shared-${n}`, ["nutty"], true, 1),
-          coffee(userId, `shared-${n}`, ["nutty"], true, 1),
+          coffee(userId, `shared-${n}`, ["nutty"], verdict, 9),
+          coffee(userId, `shared-${n}`, ["nutty"], "back", 1),
+          coffee(userId, `shared-${n}`, ["nutty"], "back", 1),
         ]).flat();
       return tasteMatch(
-        [...habit("me", ["nutty"]), ...at("me", true)],
-        [...habit("priya", ["nutty"]), ...at("priya", false)],
+        [...habit("me", ["nutty"]), ...at("me", "back")],
+        [...habit("priya", ["nutty"]), ...at("priya", "once")],
         NO_KEYS,
       ).band;
     });
@@ -188,44 +222,36 @@ describe("tasteMatch", () => {
   });
 });
 
-describe("friendsByCloseness", () => {
-  test("no friends, no list", () => {
-    expect(friendsByCloseness(snapshot([], [], []))).toEqual([]);
+describe("peopleByCloseness", () => {
+  test("nobody followed, no list", () => {
+    expect(peopleByCloseness(snapshot([], [], []))).toEqual([]);
   });
 
-  test("a single friend with no coffees is unknown", () => {
-    expect(friendsByCloseness(snapshot([priya], [], []))).toEqual([
-      { friend: priya, match: { band: "unknown", shared: [], agreedCafes: [], disagreedCafes: [] } },
+  test("a single person with no coffees is unknown", () => {
+    expect(peopleByCloseness(snapshot([priya], [], []))).toEqual([
+      { person: priya, match: { band: "unknown", percent: null, shared: [], agreedCafes: [], disagreedCafes: [] } },
     ]);
   });
 
-  test("closest first, then people we cannot place yet, and no score leaks out", () => {
-    const isla: Profile = { id: "isla", name: "Isla" };
+  test("closest first, then people we cannot place yet", () => {
+    const isla = profile("isla", "Isla");
     const coffees = [
       ...habit("me", ["nutty"]),
       ...habit("tom", ["smoky"]),
       ...habit("priya", ["nutty"]),
       coffee("isla", "isla-own-1", ["nutty"]),
     ];
-    const ranked = friendsByCloseness(snapshot([isla, tom, priya], habitCafes("me", "tom", "priya", "isla"), coffees));
-    expect(ranked.map(({ friend, match }) => [friend.name, match.band])).toEqual([
+    const ranked = peopleByCloseness(snapshot([isla, tom, priya], habitCafes("me", "tom", "priya", "isla"), coffees));
+    expect(ranked.map(({ person, match }) => [person.name, match.band])).toEqual([
       ["Priya", "close"],
       ["Tom", "different"],
       ["Isla", "unknown"],
     ]);
-    for (const entry of ranked) {
-      expect(Object.keys(entry).toSorted()).toEqual(["friend", "match"]);
-      expect(Object.keys(entry.match).toSorted()).toEqual(["agreedCafes", "band", "disagreedCafes", "shared"]);
-    }
   });
 
   test("ties go by name, then id", () => {
-    const twins = [
-      { id: "2", name: "Sam" },
-      { id: "1", name: "Sam" },
-      { id: "3", name: "Ana" },
-    ];
-    expect(friendsByCloseness(snapshot(twins, [], [])).map(({ friend }) => friend.id)).toEqual(["3", "1", "2"]);
+    const twins = [profile("2", "Sam"), profile("1", "Sam"), profile("3", "Ana")];
+    expect(peopleByCloseness(snapshot(twins, [], [])).map(({ person }) => person.id)).toEqual(["3", "1", "2"]);
   });
 });
 
@@ -251,7 +277,7 @@ describe("suggestions", () => {
     const cafes = [...homes, cafe("mine", "osm:N1"), cafe("theirs", "osm:N1")];
     const theirs = coffee("priya", "theirs", ["nutty"]);
     expect(only(snapshot([priya], cafes, [...mine, ...close, theirs]), "osm:N1")).toEqual(["osm:N1"]);
-    const visited = [...mine, ...close, theirs, coffee("me", "mine", ["nutty"], false)];
+    const visited = [...mine, ...close, theirs, coffee("me", "mine", ["nutty"], "once")];
     expect(only(snapshot([priya], cafes, visited), "osm:N1")).toEqual([]);
   });
 
@@ -265,8 +291,8 @@ describe("suggestions", () => {
       ...mine,
       ...close,
       ...far,
-      coffee("priya", "a", ["nutty"], priyaGoes),
-      coffee("tom", "a", ["nutty"], !priyaGoes),
+      coffee("priya", "a", ["nutty"], priyaGoes ? "back" : "once"),
+      coffee("tom", "a", ["nutty"], priyaGoes ? "once" : "back"),
     ];
     const cafes = [...homes, cafe("a")];
     expect(only(snapshot([priya, tom], cafes, verdicts(false)), "a")).toEqual([]);
@@ -274,8 +300,8 @@ describe("suggestions", () => {
   });
 
   test("a friend who changed their mind stops being an advocate", () => {
-    const loved = coffee("priya", "a", ["nutty"], true, 1);
-    const left = coffee("priya", "a", ["nutty"], false, 2);
+    const loved = coffee("priya", "a", ["nutty"], "back", 1);
+    const left = coffee("priya", "a", ["nutty"], "once", 2);
     const cafes = [...homes, cafe("a")];
     expect(only(snapshot([priya], cafes, [...mine, ...close, loved]), "a")).toEqual(["a"]);
     expect(only(snapshot([priya], cafes, [...mine, ...close, left, loved]), "a")).toEqual([]);
@@ -295,5 +321,117 @@ describe("suggestions", () => {
       advocates: [priya, tom],
       reasonFlavours: ["chocolate", "nutty"],
     });
+  });
+
+  test("it was all right neither recommends a café nor argues against one", () => {
+    const cafes = [...homes, cafe("a")];
+    const fine = coffee("priya", "a", ["nutty"], "fine");
+    expect(only(snapshot([priya], cafes, [...mine, ...close, fine]), "a")).toEqual([]);
+    const withFan = [...mine, ...close, ...far, fine, coffee("tom", "a", ["nutty"])];
+    const found = suggestions(snapshot([priya, tom], cafes, withFan)).find(({ group }) => group.key === "a");
+    expect(found?.advocates).toEqual([tom]);
+  });
+
+  test("predicts a score from people with scores, and is null without any", () => {
+    const cafes = [...homes, cafe("a"), cafe("b")];
+    const coffees = [...mine, ...close, coffee("priya", "a", ["nutty"]), coffee("priya", "b", ["nutty"])];
+    const list = ["a", "priya-own-1", "priya-own-2", "priya-own-3", "b"];
+    const ranked = (ids: string[]) =>
+      ids.map((cafeId, position): Ranking => ({ userId: "priya", cafeId, verdict: "back", position }));
+    const predictedAt = (ids: string[]) =>
+      suggestions(snapshot([priya], cafes, coffees, ranked(ids))).find(({ group }) => group.key === "a")?.predicted;
+    expect(predictedAt(list)).toEqual({ score: 9.7, people: 1 });
+    expect(predictedAt(list.slice(0, 4))).toBeNull();
+  });
+});
+
+describe("the middle verdict", () => {
+  test("sits between the others in a palate", () => {
+    const weights = tasteProfile([
+      coffee("me", "a", ["citrus"], "once"),
+      coffee("me", "b", ["nutty"], "back"),
+      coffee("me", "c", ["berry"], "fine"),
+    ]);
+    expect(weights.map(({ id }) => id)).toEqual(["nutty", "berry", "citrus"]);
+  });
+
+  test("sits between the others as evidence about a flavour", () => {
+    const fan = [...habit("me", ["smoky"]), ...habit("me", ["nutty"])];
+    const percentFor = (verdict: Verdict) => {
+      const theirs = [...habit("tom", ["nutty"]), ...habit("tom", ["smoky"]).map((entry) => ({ ...entry, verdict }))];
+      return tasteMatch(fan, theirs, NO_KEYS).percent ?? -1;
+    };
+    expect(percentFor("back")).toBeGreaterThan(percentFor("fine"));
+    expect(percentFor("fine")).toBeGreaterThan(percentFor("once"));
+  });
+
+  test("one step apart is half an agreement, and neither agreed nor disagreed", () => {
+    const at = (userId: string, verdict: Verdict) =>
+      ["a", "b", "c", "d"].map((id) => coffee(userId, id, ["nutty"], verdict, 9));
+    const percents = (["back", "fine", "once"] as const).map((verdict) => {
+      const match = tasteMatch(
+        [...habit("me", ["nutty"]), ...at("me", "back")],
+        [...habit("tom", ["nutty"]), ...at("tom", verdict)],
+        NO_KEYS,
+      );
+      expect(match.agreedCafes).toHaveLength(verdict === "back" ? 4 : 0);
+      expect(match.disagreedCafes).toHaveLength(verdict === "once" ? 4 : 0);
+      return match.percent;
+    });
+    // Same flavour throughout, and four shared cafés weigh a half: 1/2 + 1/2 of 1, 1/2 and 0.
+    expect(percents).toEqual([100, 75, 50]);
+  });
+});
+
+describe("weeklyStreak", () => {
+  const at = (...times: string[]) => times.map((hadAt) => ({ ...coffee("me", "a", ["nutty"]), hadAt }));
+  const london = (now: string, ...times: string[]) => weeklyStreak(at(...times), new Date(now), "Europe/London");
+
+  test("no coffees, no streak", () => {
+    expect(london("2026-12-30T12:00:00Z")).toBe(0);
+  });
+
+  test("counts weeks, not coffees, from Monday to Sunday", () => {
+    // Monday 14, Sunday 20 and Monday 21 December.
+    expect(london("2026-12-23T12:00:00Z", "2026-12-14T00:00:00Z", "2026-12-20T23:59:59Z")).toBe(1);
+    expect(london("2026-12-23T12:00:00Z", "2026-12-20T23:59:59Z", "2026-12-21T00:00:00Z")).toBe(2);
+  });
+
+  test("a week still running does not break it, and a whole week without one does", () => {
+    const lastWeek = ["2026-12-15T09:00:00Z", "2026-12-08T09:00:00Z"];
+    expect(london("2026-12-21T00:00:00Z", ...lastWeek)).toBe(2);
+    expect(london("2026-12-27T23:59:59Z", ...lastWeek)).toBe(2);
+    expect(london("2026-12-28T00:00:00Z", ...lastWeek)).toBe(0);
+  });
+
+  test("stops at the first gap", () => {
+    expect(london("2026-12-30T12:00:00Z", "2026-12-29T09:00:00Z", "2026-12-22T09:00:00Z", "2026-12-08T09:00:00Z")).toBe(
+      2,
+    );
+  });
+
+  test("runs through the end of the year, including one with 53 weeks", () => {
+    // The week of Monday 28 December 2026 is week 53 and ends on Sunday 3 January.
+    const visits = ["2026-12-23T09:00:00Z", "2027-01-03T09:00:00Z", "2027-01-04T09:00:00Z"];
+    expect(london("2027-01-06T12:00:00Z", ...visits)).toBe(3);
+  });
+
+  test("uses the calendar where the person is", () => {
+    const sundayNightInLondon = "2026-12-20T23:30:00Z";
+    const now = new Date("2026-12-21T12:00:00Z");
+    const visits = at(sundayNightInLondon, "2026-12-21T10:00:00Z");
+    expect(weeklyStreak(visits, now, "Europe/London")).toBe(2);
+    expect(weeklyStreak(visits, now, "Asia/Tokyo")).toBe(1);
+  });
+
+  test("the hour that clocks skip or repeat does not move a coffee to another week", () => {
+    // Clocks go forward on Sunday 29 March and back on Sunday 25 October 2026.
+    expect(london("2026-03-30T12:00:00Z", "2026-03-29T22:59:59Z", "2026-03-29T23:00:00Z")).toBe(2);
+    expect(london("2026-10-26T12:00:00Z", "2026-10-25T23:59:59Z", "2026-10-26T00:00:00Z")).toBe(2);
+  });
+
+  test("works from the midnight dates on a public page", () => {
+    const visits = at("2026-12-21T00:00:00.000Z", "2026-12-14T00:00:00.000Z");
+    expect(weeklyStreak(visits, new Date("2026-12-23T12:00:00Z"), "UTC")).toBe(2);
   });
 });

@@ -1,8 +1,17 @@
 import * as fc from "fast-check";
 import { describe, expect, test } from "vitest";
 import { FLAVOURS } from "@/lib/flavours";
-import { cafeKey, friendsByCloseness, groupCafes, suggestions, tasteMatch, tasteProfile } from "@/lib/taste";
-import { DRINKS, type Cafe, type Coffee, type Snapshot } from "@/lib/types";
+import {
+  cafeKey,
+  peopleByCloseness,
+  groupCafes,
+  suggestions,
+  tasteMatch,
+  tasteProfile,
+  weeklyStreak,
+} from "@/lib/taste";
+import { cafeScores, settleRankings } from "@/lib/ranking";
+import { DRINKS, VERDICTS, type Cafe, type Coffee, type Profile, type Snapshot, type Verdict } from "@/lib/types";
 
 const PEOPLE = ["p0", "p1", "p2", "p3"];
 const CAFE_IDS = ["c0", "c1", "c2", "c3", "c4", "c5"];
@@ -18,7 +27,7 @@ const coffeeArb = (people: readonly string[]) =>
       minLength: 1,
       maxLength: 4,
     }),
-    goBack: fc.boolean(),
+    verdict: fc.constantFrom(...VERDICTS),
     note: fc.constant(""),
     photoUrl: fc.constant(null),
     hadAt: fc.integer({ min: 1, max: 4 }).map((day) => `2026-03-0${day}T09:00:00.000Z`),
@@ -40,6 +49,14 @@ const cafesArb: fc.Arbitrary<Cafe[]> = fc.tuple(...CAFE_IDS.map(() => fc.constan
   })),
 );
 
+const profile = (id: string, name: string): Profile => ({
+  id,
+  name,
+  username: `user_${id}`,
+  homeCity: null,
+  visibility: "public",
+});
+
 const snapshotArb: fc.Arbitrary<Snapshot> = fc
   .record({
     cafes: cafesArb,
@@ -47,18 +64,29 @@ const snapshotArb: fc.Arbitrary<Snapshot> = fc
     names: fc.tuple(...PEOPLE.map(() => fc.constantFrom("Ana", "Sam"))),
   })
   .map(({ cafes, coffees, names }) => {
-    const [me = { id: "p0", name: "Ana" }, ...friends] = PEOPLE.map((id, index) => ({
-      id,
-      name: names[index] ?? "Ana",
-    }));
-    return { me, friends, cafes, coffees };
+    const [me = profile("p0", "Ana"), ...following] = PEOPLE.map((id, index) => profile(id, names[index] ?? "Ana"));
+    return {
+      me,
+      following,
+      cafes,
+      coffees,
+      rankings: settleRankings([], coffees, cafes),
+      followers: [],
+      requests: [],
+      requested: [],
+      blocked: [],
+      wants: [],
+      likes: [],
+      comments: [],
+    };
   });
 
 const shuffled = <T>(items: readonly T[]) => fc.shuffledSubarray([...items], { minLength: items.length });
 const reorderedArb = snapshotArb.chain((original) =>
   fc
     .record({
-      friends: shuffled(original.friends),
+      following: shuffled(original.following),
+      rankings: shuffled(original.rankings),
       cafes: shuffled(original.cafes),
       coffees: shuffled(original.coffees),
     })
@@ -68,7 +96,7 @@ const reorderedArb = snapshotArb.chain((original) =>
 const keysOf = (cafes: readonly Cafe[]) => new Map(cafes.map((cafe) => [cafe.id, cafeKey(cafe)]));
 
 /** An independent reading of "latest verdict", by scanning rather than sorting. */
-function verdictAt(coffees: readonly Coffee[], userId: string): boolean | undefined {
+function verdictAt(coffees: readonly Coffee[], userId: string): Verdict | undefined {
   let latest: Coffee | undefined;
   for (const coffee of coffees) {
     if (coffee.userId !== userId) continue;
@@ -76,7 +104,7 @@ function verdictAt(coffees: readonly Coffee[], userId: string): boolean | undefi
       latest = coffee;
     }
   }
-  return latest?.goBack;
+  return latest?.verdict;
 }
 
 describe("taste engine properties", () => {
@@ -84,9 +112,12 @@ describe("taste engine properties", () => {
     await fc.assert(
       fc.property(reorderedArb, ({ original, reordered }) => {
         expect(groupCafes(reordered)).toEqual(groupCafes(original));
-        expect(friendsByCloseness(reordered)).toEqual(friendsByCloseness(original));
+        expect(peopleByCloseness(reordered)).toEqual(peopleByCloseness(original));
         expect(suggestions(reordered)).toEqual(suggestions(original));
         expect(tasteProfile(reordered.coffees)).toEqual(tasteProfile(original.coffees));
+        for (const key of keysOf(original.cafes).values()) {
+          expect(cafeScores(reordered, key)).toEqual(cafeScores(original, key));
+        }
       }),
       { numRuns: 500 },
     );
@@ -97,7 +128,7 @@ describe("taste engine properties", () => {
       fc.property(snapshotArb, (snapshot) => {
         const before = structuredClone(snapshot);
         groupCafes(snapshot);
-        friendsByCloseness(snapshot);
+        peopleByCloseness(snapshot);
         suggestions(snapshot);
         expect(snapshot).toEqual(before);
       }),
@@ -122,11 +153,69 @@ describe("taste engine properties", () => {
     );
   });
 
+  test("percent and band never contradict each other", async () => {
+    await fc.assert(
+      fc.property(coffeesArb(["p0"], 12), coffeesArb(["p1"], 12), cafesArb, (mine, theirs, cafes) => {
+        const { band, percent } = tasteMatch(mine, theirs, keysOf(cafes));
+        if (percent === null) {
+          expect(band).toBe("unknown");
+          return;
+        }
+        expect(Number.isInteger(percent) && percent >= 0 && percent <= 100).toBe(true);
+        expect(band).toBe(percent >= 70 ? "close" : percent >= 40 ? "some" : "different");
+      }),
+      { numRuns: 1000 },
+    );
+  });
+
+  test("a streak agrees with walking back through the calendar", async () => {
+    const zones = ["Europe/London", "Pacific/Auckland", "America/Los_Angeles", "Asia/Kathmandu"];
+    const minute = fc.integer({ min: 0, max: 90 * 24 * 60 });
+    await fc.assert(
+      fc.property(
+        fc.constantFrom(...zones),
+        fc.constantFrom("2026-01-20", "2026-05-01", "2026-12-01"),
+        fc.array(minute, { maxLength: 15 }),
+        (zone, day, minutesAgo) => {
+          const now = new Date(`${day}T12:00:00Z`);
+          const times = minutesAgo.map((ago) => new Date(now.getTime() - ago * 60_000));
+          const coffees = times.map((time, index) => ({
+            id: `k${index}`,
+            userId: "p0",
+            cafeId: "c0",
+            drink: "Filter" as const,
+            flavours: ["nutty" as const],
+            verdict: "back" as const,
+            note: "",
+            photoUrl: null,
+            hadAt: time.toISOString(),
+          }));
+          // A different route to the same answer: name each day locally, then step back a day at a time to its Monday.
+          const mondayOf = (time: Date) => {
+            const local = new Date(`${time.toLocaleDateString("en-CA", { timeZone: zone })}T00:00:00Z`);
+            while (local.getUTCDay() !== 1) local.setUTCDate(local.getUTCDate() - 1);
+            return local;
+          };
+          const mondays = new Set(times.map((time) => mondayOf(time).toISOString()));
+          const week = mondayOf(now);
+          let expected = mondays.has(week.toISOString()) ? 1 : 0;
+          for (;;) {
+            week.setUTCDate(week.getUTCDate() - 7);
+            if (!mondays.has(week.toISOString())) break;
+            expected += 1;
+          }
+          expect(weeklyStreak(coffees, now, zone)).toBe(expected);
+        },
+      ),
+      { numRuns: 300 },
+    );
+  });
+
   test("three or more go-back coffees with the same flavours are always close", async () => {
     await fc.assert(
       fc.property(coffeesArb(["p0"], 12), (coffees) => {
         fc.pre(coffees.length >= 3);
-        const mine = coffees.map((coffee) => ({ ...coffee, goBack: true }));
+        const mine = coffees.map((coffee) => ({ ...coffee, verdict: "back" as const }));
         const theirs = mine.map((coffee) => ({ ...coffee, id: `t${coffee.id}`, userId: "p1" }));
         expect(tasteMatch(mine, theirs, new Map()).band).toBe("close");
       }),
@@ -165,7 +254,8 @@ describe("taste engine properties", () => {
             "p1",
           );
           if (mineHere === undefined || theirsHere === undefined) continue;
-          (mineHere === theirsHere ? agreed : disagreed).push(key);
+          if (mineHere === theirsHere) agreed.push(key);
+          else if (mineHere !== "fine" && theirsHere !== "fine") disagreed.push(key);
         }
         expect(tasteMatch(mine, theirs, keys)).toMatchObject({ agreedCafes: agreed, disagreedCafes: disagreed });
       }),
@@ -179,9 +269,9 @@ describe("taste engine properties", () => {
         for (const flavour of tasteMatch(mine, theirs, keysOf(cafes)).shared) {
           for (const coffees of [mine, theirs]) {
             const withFlavour = coffees.filter((coffee) => coffee.flavours.includes(flavour));
-            const loved = withFlavour.filter((coffee) => coffee.goBack).length;
+            const loved = withFlavour.filter((coffee) => coffee.verdict === "back").length;
             expect(loved).toBeGreaterThanOrEqual(2);
-            expect(loved).toBeGreaterThan(withFlavour.length - loved);
+            expect(loved).toBeGreaterThan(withFlavour.filter((coffee) => coffee.verdict === "once").length);
           }
         }
       }),
@@ -212,7 +302,7 @@ describe("taste engine properties", () => {
         );
         for (const { coffees, regulars } of groups) {
           const earned = PEOPLE.filter(
-            (id) => coffees.filter(({ userId }) => userId === id).length >= 3 && verdictAt(coffees, id) === true,
+            (id) => coffees.filter(({ userId }) => userId === id).length >= 3 && verdictAt(coffees, id) === "back",
           );
           expect(regulars.map(({ id }) => id).toSorted()).toEqual(earned);
         }
@@ -224,21 +314,24 @@ describe("taste engine properties", () => {
   test("suggestions are new to me, and every advocate would still go back", async () => {
     await fc.assert(
       fc.property(snapshotArb, (snapshot) => {
-        const order = friendsByCloseness(snapshot).map(({ friend }) => friend.id);
+        const order = peopleByCloseness(snapshot).map(({ person }) => person.id);
         for (const { group, advocates } of suggestions(snapshot)) {
           expect(verdictAt(group.coffees, "p0")).toBeUndefined();
           expect(advocates.length).toBeGreaterThan(0);
-          expect(advocates.map(({ id }) => id)).toEqual(order.filter((id) => verdictAt(group.coffees, id) === true));
+          expect(advocates.map(({ id }) => id)).toEqual(order.filter((id) => verdictAt(group.coffees, id) === "back"));
         }
       }),
       { numRuns: 300 },
     );
   });
 
-  test("a café every friend would go back to is suggested unless I have been", async () => {
+  test("a café everyone I follow would go back to is suggested unless I have been", async () => {
     await fc.assert(
       fc.property(snapshotArb, (snapshot) => {
-        const loved = { ...snapshot, coffees: snapshot.coffees.map((coffee) => ({ ...coffee, goBack: true })) };
+        const loved = {
+          ...snapshot,
+          coffees: snapshot.coffees.map((coffee) => ({ ...coffee, verdict: "back" as const })),
+        };
         const expected = groupCafes(loved)
           .filter(({ coffees }) => coffees.length > 0 && coffees.every(({ userId }) => userId !== "p0"))
           .map(({ key }) => key);
