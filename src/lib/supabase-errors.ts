@@ -21,6 +21,18 @@ const RAISED: Readonly<Record<string, () => RepoError>> = {
   "cafe-not-found": () => new RepoError("not-found", "That café is no longer on your map. Choose it again."),
   "coffee-elsewhere": () =>
     new RepoError("invalid", "This coffee was already saved at another café. Go back to the map to see it."),
+  "coffee-not-found": () =>
+    new RepoError("not-found", "That coffee is no longer there. Go back and reload to see the latest."),
+  "comment-elsewhere": () => new RepoError("invalid", "This comment could not be saved. Copy it and start a new one."),
+  "person-not-found": () => new RepoError("not-found", "That person is not on Regulars. Check the username."),
+  "follow-self": () => new RepoError("invalid", "That is you. Choose someone else to follow."),
+  "block-self": () => new RepoError("invalid", "That is you. Choose someone else to block."),
+  "not-ranked": () => new RepoError("not-found", "That café is not in your ranking. Log a coffee there first."),
+  "username-taken": () => new RepoError("username-taken", "That username is taken. Try another one."),
+  "too-many": () =>
+    new RepoError("rate-limited", "You have done that many times in a short while. Wait a while, then try again."),
+  "no-profile": () => new RepoError("invalid", "Choose a name first, then try again."),
+  "signed-out": () => signedOut(),
   "invite-invalid": () =>
     new RepoError("invite-invalid", "This invite has expired or the link is wrong. Ask your friend for a new one."),
   "invite-own": () => new RepoError("invite-own", "This is your own invite. Send it to a friend instead."),

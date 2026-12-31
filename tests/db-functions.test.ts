@@ -4,14 +4,20 @@ import {
   addCoffee,
   ANA,
   ANA_COFFEE,
-  befriend,
+  at,
   BEN,
   BEN_COFFEE,
+  call,
   CARA,
+  count,
+  DENIED,
   DEV,
+  list,
   NEW_COFFEE,
+  numbered,
   openTestDb,
   photoPath,
+  raises,
   seed,
   type TestDb,
 } from "./helpers/db";
@@ -23,35 +29,31 @@ let caraCafe: string;
 
 beforeAll(async () => {
   db = await openTestDb();
-});
+}, 60_000);
 beforeEach(async () => {
   await db.reset();
   ({ anaCafe, benCafe, caraCafe } = await seed(db));
 });
 afterAll(() => db.close());
 
-const count = async (from: string): Promise<unknown> =>
-  (await db.admin(`select count(*)::int as n from ${from}`))[0]?.n;
-const raises = (message: string) => ({ code: "P0001", message });
-
 describe("add_coffee", () => {
   const byHand = { placeRef: null, name: "Bench by the canal" };
 
   test("saving a hand-added cafe twice stores one coffee and one cafe", async () => {
-    const before = Number(await count("public.cafes"));
+    const before = Number(await count(db, "public.cafes"));
     const first = await addCoffee(db, ANA, { id: NEW_COFFEE, cafe: byHand });
     expect(await addCoffee(db, ANA, { id: NEW_COFFEE, cafe: byHand })).toEqual(first);
-    expect(await count("public.cafes")).toBe(before + 1);
-    expect(await count(`public.coffees where id = '${NEW_COFFEE}'`)).toBe(1);
+    expect(await count(db, "public.cafes")).toBe(before + 1);
+    expect(await count(db, `public.coffees where id = '${NEW_COFFEE}'`)).toBe(1);
   });
 
   test("a retry after an edit keeps the date and takes the newer details", async () => {
     await addCoffee(db, ANA, { id: NEW_COFFEE, cafe: byHand, note: "First" });
     const [before] = await db.admin("select had_at::text from public.coffees where id = $1", [NEW_COFFEE]);
-    await addCoffee(db, ANA, { id: NEW_COFFEE, cafe: byHand, note: "Second", goBack: false });
+    await addCoffee(db, ANA, { id: NEW_COFFEE, cafe: byHand, note: "Second", verdict: "once" });
     expect(
-      await db.admin("select had_at::text, note, go_back from public.coffees where id = $1", [NEW_COFFEE]),
-    ).toEqual([{ ...before, note: "Second", go_back: false }]);
+      await db.admin("select had_at::text, note, verdict from public.coffees where id = $1", [NEW_COFFEE]),
+    ).toEqual([{ ...before, note: "Second", verdict: "once" }]);
   });
 
   test("a retry without the photo reports the file that is no longer used", async () => {
@@ -72,9 +74,9 @@ describe("add_coffee", () => {
   });
 
   test("a coffee that fails to save leaves no cafe behind", async () => {
-    const before = await count("public.cafes");
+    const before = await count(db, "public.cafes");
     await expect(addCoffee(db, ANA, { id: NEW_COFFEE, cafe: byHand, drink: "Tea" })).rejects.toThrow();
-    expect(await count("public.cafes")).toBe(before);
+    expect(await count(db, "public.cafes")).toBe(before);
   });
 
   test("the same place is added once per person", async () => {
@@ -83,7 +85,17 @@ describe("add_coffee", () => {
     const again = await addCoffee(db, ANA, { id: "e1000000-0000-4000-8000-000000000006", cafe: place });
     expect(again.cafe_id).toBe(mine.cafe_id);
     expect(mine.cafe_id).not.toBe(benCafe);
-    expect(await count("public.cafes where place_ref = 'osm:N100'")).toBe(2);
+    expect(await count(db, "public.cafes where place_ref = 'osm:N100'")).toBe(2);
+  });
+
+  test("a friend's cafe from the map becomes my own copy, and one added by hand stays theirs", async () => {
+    const mine = await addCoffee(db, ANA, { id: NEW_COFFEE, cafe: { id: benCafe } });
+    expect(mine.cafe_id).not.toBe(benCafe);
+    expect(await db.as(ANA, "select name, place_ref from public.cafes where id = $1", [mine.cafe_id])).toEqual([
+      { name: "Kiln Lane Coffee", place_ref: "osm:N100" },
+    ]);
+    expect(await addCoffee(db, ANA, { id: NEW_COFFEE, cafe: { id: benCafe } })).toEqual(mine);
+    expect((await addCoffee(db, BEN, { id: numbered(1), cafe: { id: anaCafe } })).cafe_id).toBe(anaCafe);
   });
 
   test("a hidden cafe and a missing one get the same answer", async () => {
@@ -98,7 +110,7 @@ describe("add_coffee", () => {
     await expect(addCoffee(db, ANA, { id: BEN_COFFEE, cafe: { id: benCafe } })).rejects.toMatchObject({
       code: "23505",
     });
-    expect(await count(`public.coffees where id = '${BEN_COFFEE}' and user_id = '${BEN}'`)).toBe(1);
+    expect(await count(db, `public.coffees where id = '${BEN_COFFEE}' and user_id = '${BEN}'`)).toBe(1);
   });
 });
 
@@ -127,15 +139,18 @@ describe("invites", () => {
     await accept(CARA, code);
     await accept(DEV, code);
     await accept(DEV, code);
-    const friends = await db.as(ANA, "select friend_id from public.friendships order by friend_id");
-    expect(friends.map((row) => row.friend_id)).toEqual([BEN, CARA, DEV]);
-    expect(await db.as(DEV, "select friend_id from public.friendships")).toEqual([{ friend_id: ANA }]);
+    const people = async (caller: string, kind: string) =>
+      list(at(await call(db, caller, "load"), "people", kind)).map((person) => at(person, "name"));
+    for (const kind of ["following", "followers"]) {
+      expect(await people(ANA, kind)).toEqual(["Ben", "Cara", "Dev"]);
+      expect(await people(DEV, kind)).toEqual(["Ana"]);
+    }
   });
 
-  test("preview tells valid, already friends and own apart", async () => {
+  test("preview tells valid, already following and own apart", async () => {
     const code = await invite(ANA);
     expect(await preview(DEV, code)).toEqual({ status: "valid", inviter_name: "Ana" });
-    expect(await preview(BEN, code)).toEqual({ status: "already-friends", inviter_name: "Ana" });
+    expect(await preview(BEN, code)).toEqual({ status: "already-following", inviter_name: "Ana" });
     expect(await preview(ANA, code)).toEqual({ status: "own", inviter_name: null });
   });
 
@@ -155,62 +170,34 @@ describe("invites", () => {
   });
 
   test("anon can use none of the functions", async () => {
-    for (const call of [
-      "set_name('x')",
-      "create_invite()",
-      "preview_invite('x')",
-      "accept_invite('x')",
-      `remove_friend('${ANA}')`,
-      "delete_account()",
-    ]) {
-      await expect(db.as("anon", `select public.${call}`), call).rejects.toMatchObject({ code: "42501" });
+    const functions = await db.admin(
+      `select oid::regprocedure::text as name, array(select format_type(t, null) from unnest(proargtypes) t) as types
+       from pg_proc where pronamespace = 'public'::regnamespace`,
+    );
+    expect(functions.length).toBeGreaterThan(20);
+    for (const { name, types } of functions) {
+      const args = list(types).map((type) => `null::${String(type)}`);
+      const sql = `select ${String(name).replace(/\(.*/, "")}(${args.join(", ")})`;
+      await expect(db.as("anon", sql), sql).rejects.toMatchObject(DENIED);
     }
-    await expect(addCoffee(db, "anon", { id: NEW_COFFEE, cafe: { id: anaCafe } })).rejects.toMatchObject({
-      code: "42501",
-    });
   });
-});
 
-describe("remove_friend", () => {
-  const remove = (caller: string, friend: string) => db.as(caller, "select public.remove_friend($1)", [friend]);
-  const names = async (caller: string, sql: string) => (await db.as(caller, sql)).map((row) => Object.values(row)[0]);
-
-  test("both lose each other's coffees, photos and profile", async () => {
-    await remove(ANA, BEN);
-    for (const [me, other, otherCoffee] of [
-      [ANA, BEN, BEN_COFFEE],
-      [BEN, ANA, ANA_COFFEE],
+  test("before choosing a name I can see who invited me, and do nothing else", async () => {
+    const code = await invite(ANA);
+    const newcomer = "f0000000-0000-4000-8000-000000000006";
+    await db.admin("insert into auth.users (id) values ($1)", [newcomer]);
+    expect(await preview(newcomer, code)).toEqual({ status: "valid", inviter_name: "Ana" });
+    expect(at(await call(db, newcomer, "load"), "me")).toBeNull();
+    for (const [name, ...args] of [
+      ["accept_invite", code],
+      ["search_people", "ana"],
+      ["load_profile", "ana"],
+      ["follow", ANA],
+      ["create_invite"],
+      ["city_leaderboard"],
     ] as const) {
-      expect(await names(me, "select id from public.profiles")).not.toContain(other);
-      expect(await names(me, "select id from public.coffees")).not.toContain(otherCoffee);
-      expect(await names(me, "select name from storage.objects")).not.toContain(photoPath(other, otherCoffee));
-      expect(await names(me, "select friend_id from public.friendships")).not.toContain(other);
+      await expect(call(db, newcomer, name, ...args), name).rejects.toMatchObject(raises("no-profile"));
     }
-  });
-
-  test("a cafe both logged at stays with both, without the other's coffees", async () => {
-    await addCoffee(db, BEN, { id: NEW_COFFEE, cafe: { id: anaCafe } });
-    await remove(ANA, BEN);
-    expect(await names(ANA, "select id from public.cafes")).toEqual([anaCafe]);
-    expect(await names(BEN, "select id from public.cafes")).toContain(anaCafe);
-    expect(await names(ANA, `select id from public.coffees where cafe_id = '${anaCafe}'`)).toEqual([ANA_COFFEE]);
-    expect(await names(BEN, `select id from public.coffees where cafe_id = '${anaCafe}'`)).toEqual([NEW_COFFEE]);
-  });
-
-  test("a cafe only the friend logged at disappears", async () => {
-    await remove(ANA, BEN);
-    expect(await names(ANA, "select id from public.cafes")).toEqual([anaCafe]);
-  });
-
-  test("the removed person cannot come back through an old invite", async () => {
-    const code = await befriend(db, ANA, DEV);
-    await remove(ANA, DEV);
-    await expect(db.as(DEV, "select public.accept_invite($1)", [code])).rejects.toMatchObject(raises("invite-invalid"));
-  });
-
-  test("a stranger cannot break up other people's friendship", async () => {
-    await remove(DEV, ANA);
-    expect(await count("public.friendships")).toBe(4);
   });
 });
 
@@ -221,8 +208,8 @@ describe("delete_account", () => {
 
   test("refuses while photos remain, and changes nothing", async () => {
     await expect(deleteAccount(ANA)).rejects.toMatchObject(raises("photos-remain"));
-    expect(await count(`public.coffees where user_id = '${ANA}'`)).toBe(1);
-    expect(await count(`auth.users where id = '${ANA}'`)).toBe(1);
+    expect(await count(db, `public.coffees where user_id = '${ANA}'`)).toBe(1);
+    expect(await count(db, `auth.users where id = '${ANA}'`)).toBe(1);
   });
 
   test("works when friends logged at my cafes, which they keep", async () => {
@@ -231,18 +218,53 @@ describe("delete_account", () => {
     await deleteAccount(ANA);
     await deleteAccount(ANA); // The reply may have been lost, so again must be harmless.
     for (const table of ["auth.users where id", "public.profiles where id", "public.coffees where user_id"]) {
-      expect(await count(`${table} = '${ANA}'`), table).toBe(0);
+      expect(await count(db, `${table} = '${ANA}'`), table).toBe(0);
     }
-    expect(await count("public.friendships")).toBe(2);
     expect(await db.as(BEN, "select name from public.cafes where id = $1", [anaCafe])).toEqual([
       { name: "Ana's kitchen" },
     ]);
   });
 
+  test("every table forgets me, and other people's lists close up", async () => {
+    await addCoffee(db, ANA, { id: NEW_COFFEE, cafe: { id: benCafe } });
+    await call(db, ANA, "set_want", null, "osm:N300", "Penny Alder", null, 1, 1, true);
+    await call(db, ANA, "set_like", BEN_COFFEE, true);
+    await call(db, BEN, "set_like", ANA_COFFEE, true);
+    await call(db, ANA, "add_comment", numbered(1), BEN_COFFEE, "Lovely");
+    await call(db, BEN, "add_comment", numbered(2), ANA_COFFEE, "Lovely");
+    await call(db, ANA, "report", "person", BEN, "spam");
+    await call(db, BEN, "report", "person", ANA, "spam");
+    await call(db, ANA, "block", DEV);
+    await call(db, CARA, "block", ANA);
+    await call(db, ANA, "create_invite");
+    await removePhotos(ANA);
+    await deleteAccount(ANA);
+    // Every column in our tables that points at a person, found rather than listed, so a new table cannot be missed.
+    const columns = await db.admin(
+      `select conrelid::regclass::text as "table", attname as "column" from pg_constraint
+       join pg_attribute on attrelid = conrelid and attnum = conkey[1]
+       where contype = 'f' and confrelid = 'public.profiles'::regclass`,
+    );
+    expect(columns).toHaveLength(15);
+    for (const { table, column } of columns) {
+      expect(await count(db, `${String(table)} where ${String(column)} = '${ANA}'`), String(table)).toBe(0);
+    }
+    expect(await count(db, "public.cafes where created_by is null")).toBe(0);
+  });
+
+  test("deleting the sign-in from the dashboard works too", async () => {
+    await addCoffee(db, BEN, { id: NEW_COFFEE, cafe: { id: anaCafe } });
+    await addCoffee(db, ANA, { id: numbered(1), cafe: { placeRef: null, name: "Bench by the canal" } });
+    await db.admin("delete from auth.users where id = $1", [ANA]);
+    expect(await count(db, `public.rankings where user_id = '${ANA}'`)).toBe(0);
+    expect(await count(db, "public.cafes where name = 'Bench by the canal'")).toBe(0);
+    expect(await count(db, `public.cafes where id = '${anaCafe}'`)).toBe(1);
+  });
+
   test("a cafe nobody else logged at goes with me", async () => {
     await removePhotos(ANA);
     await deleteAccount(ANA);
-    expect(await count(`public.cafes where id = '${anaCafe}'`)).toBe(0);
+    expect(await count(db, `public.cafes where id = '${anaCafe}'`)).toBe(0);
   });
 
   test("a cafe left behind goes when the last coffee there does", async () => {
@@ -250,21 +272,23 @@ describe("delete_account", () => {
     await removePhotos(ANA);
     await deleteAccount(ANA);
     await db.as(BEN, "delete from public.coffees where id = $1", [NEW_COFFEE]);
-    expect(await count(`public.cafes where id = '${anaCafe}'`)).toBe(0);
+    expect(await count(db, `public.cafes where id = '${anaCafe}'`)).toBe(0);
   });
 
   test("a token issued before deletion can create nothing and see nothing", async () => {
     await removePhotos(ANA);
     await deleteAccount(ANA);
     const place = { placeRef: "osm:N1", name: "Ghost cafe" };
-    await expect(db.as(ANA, "select public.set_name('Ghost')")).rejects.toMatchObject({ code: "23503" });
-    await expect(addCoffee(db, ANA, { id: NEW_COFFEE, cafe: place })).rejects.toMatchObject({ code: "23503" });
-    await expect(db.as(ANA, "select public.create_invite()")).rejects.toMatchObject({ code: "23503" });
+    await expect(call(db, ANA, "save_profile", "Ghost", "ghost", null, "public")).rejects.toMatchObject({
+      code: "23503",
+    });
+    await expect(addCoffee(db, ANA, { id: NEW_COFFEE, cafe: place })).rejects.toMatchObject(raises("no-profile"));
+    await expect(call(db, ANA, "create_invite")).rejects.toMatchObject(raises("no-profile"));
     await expect(
       db.asStorage(ANA, "insert into storage.objects (bucket_id, name) values ('coffee-photos', $1)", [
         photoPath(ANA, NEW_COFFEE),
       ]),
-    ).rejects.toMatchObject({ code: "42501" });
+    ).rejects.toMatchObject(DENIED);
     for (const table of ["public.profiles", "public.cafes", "public.coffees", "storage.objects"]) {
       expect(await db.as(ANA, `select 1 from ${table}`), table).toEqual([]);
     }

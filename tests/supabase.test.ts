@@ -1,9 +1,11 @@
 // SupabaseRepo and Auth through the real supabase-js client, with fetch MOCKED. This checks the requests we send and
 // what we make of the replies. It does not prove that a real Supabase project answers like this. The policies are
 // tested in db*.test.ts.
+import { readFile } from "node:fs/promises";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import type { NewCoffee } from "@/lib/types";
 import { createSupabase } from "@/lib/supabase-client";
+import { toRepoError } from "@/lib/supabase-errors";
 
 const ORIGIN = "https://regulars.test";
 const API = "https://project.supabase.test";
@@ -32,7 +34,6 @@ const empty = () => new Response(null, { status: 204 });
 const offline = () => {
   throw new TypeError("fetch failed");
 };
-const page = (rows: unknown[], total = rows.length) => json(rows, 200, { "content-range": `0-0/${total}` });
 const raised = (message: string) => json({ code: "P0001", message, details: null, hint: null }, 400);
 
 /** Auth only puts the error in "code" alongside this header, which the client checks before reading it. */
@@ -84,8 +85,7 @@ const open = () => createSupabase(API, "sb_publishable_test");
 const routes = () => calls.map((call) => call.route);
 const sent = (route: string) => calls.filter((call) => call.route === route).map((call) => call.body);
 
-const PROFILES = "GET /rest/v1/profiles";
-const CAFES = "GET /rest/v1/cafes";
+const LOAD = "POST /rest/v1/rpc/load";
 const COFFEES = "GET /rest/v1/coffees";
 const SIGN = "POST /storage/v1/object/sign/coffee-photos";
 const UPLOAD = `POST /storage/v1/object/coffee-photos/${PATH}`;
@@ -100,86 +100,111 @@ const coffeeRow = (change: Record<string, unknown> = {}) => ({
   cafe_id: CAFE,
   drink: "Filter",
   flavours: ["berry"],
-  go_back: true,
+  verdict: "back",
   note: "",
   photo_path: null,
   had_at: "2026-12-30T10:00:00.123456+00:00",
   ...change,
 });
 const cafeRow = { id: CAFE, place_ref: "osm:N1", name: "Kiln Lane Coffee", address: null, lat: 51.5, lng: -0.1 };
-function replyWithSnapshot(coffees: unknown[]): void {
-  replies[PROFILES] = page([
-    { id: ME, name: "Ana" },
-    { id: FRIEND, name: "Ben" },
-  ]);
-  replies[CAFES] = page([cafeRow]);
-  replies[COFFEES] = page(coffees);
-}
+const person = (id: string, name: string) => ({
+  id,
+  name,
+  username: name.toLowerCase(),
+  home_city: null,
+  visibility: "private",
+});
+const EMPTY = { cafes: [], coffees: [], rankings: [], likes: [], comments: [] };
+const snapshotWith = (coffees: unknown[], change: Record<string, unknown> = {}) => ({
+  ...EMPTY,
+  me: person(ME, "Ana"),
+  people: { following: [person(FRIEND, "Ben")], followers: [], requests: [], requested: [], blocked: [] },
+  open: EMPTY,
+  wants: [],
+  cafes: [cafeRow],
+  coffees,
+  ...change,
+});
 
 describe("load (server mocked)", () => {
-  test("maps rows, sorts newest first and signs every photo in one request", async () => {
+  test("maps rows, puts both kinds of follow together newest first, and signs every photo in one request", async () => {
     const older = coffeeRow({
       id: FRIEND,
       user_id: FRIEND,
-      had_at: "2026-12-01T09:00:00+00:00",
+      had_at: "2026-12-31T00:00:00+00:00",
       photo_path: "b/2.jpg",
     });
-    replyWithSnapshot([older, coffeeRow({ photo_path: PATH })]);
+    replies[LOAD] = json(
+      snapshotWith([coffeeRow({ photo_path: PATH })], { open: { ...EMPTY, cafes: [cafeRow], coffees: [older] } }),
+    );
     replies[SIGN] = json([
       { path: "b/2.jpg", signedURL: null, error: "Either the object does not exist or you do not have access to it" },
       { path: PATH, signedURL: `/object/sign/coffee-photos/${PATH}?token=t`, error: null },
     ]);
     const snapshot = await open().repo.load();
     expect(snapshot).toMatchObject({
-      me: { id: ME, name: "Ana" },
-      friends: [{ id: FRIEND, name: "Ben" }],
+      me: { id: ME, name: "Ana", username: "ana", homeCity: null },
+      following: [{ id: FRIEND, name: "Ben" }],
       cafes: [{ id: CAFE, placeRef: "osm:N1" }],
       coffees: [
-        { id: COFFEE, goBack: true, hadAt: "2026-12-30T10:00:00.123Z" },
         { id: FRIEND, photoUrl: null },
+        { id: COFFEE, verdict: "back", hadAt: "2026-12-30T10:00:00.123Z" },
       ],
     });
-    expect(snapshot?.coffees[0]?.photoUrl).toBe(`${API}/storage/v1/object/sign/coffee-photos/${PATH}?token=t`);
+    expect(snapshot?.cafes).toHaveLength(1);
+    expect(snapshot?.coffees[1]?.photoUrl).toBe(`${API}/storage/v1/object/sign/coffee-photos/${PATH}?token=t`);
     expect(sent(SIGN)).toEqual([{ expiresIn: 3600, paths: ["b/2.jpg", PATH] }]);
   });
 
-  test("keeps asking until it has every row, even when the server's limit is below ours", async () => {
-    const rows = Array.from({ length: 5 }, (_, n) => coffeeRow({ id: `e1000000-0000-4000-8000-00000000000${n}` }));
-    replyWithSnapshot([]);
-    replies[COFFEES] = [page(rows.slice(0, 2), 5), page(rows.slice(2, 4), 3), page(rows.slice(4), 1)];
-    expect((await open().repo.load())?.coffees).toHaveLength(5);
-    const asked = calls.filter((call) => call.route === COFFEES).map((call) => call.url.searchParams.get("id"));
-    expect(asked).toEqual([null, `gt.${rows[1]?.id}`, `gt.${rows[3]?.id}`]);
+  test("signs at most 1000 photos in a request", async () => {
+    const id = (n: number) => `e1000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    replies[LOAD] = json(
+      snapshotWith(Array.from({ length: 1001 }, (_, n) => coffeeRow({ id: id(n), photo_path: `${ME}/${id(n)}.jpg` }))),
+    );
+    replies[SIGN] = json([]);
+    expect((await open().repo.load())?.coffees).toHaveLength(1001);
+    expect(sent(SIGN)).toHaveLength(2);
   });
 
   test("returns null before a name is chosen", async () => {
-    replyWithSnapshot([]);
-    replies[PROFILES] = page([]);
+    replies[LOAD] = json(snapshotWith([], { me: null }));
     expect(await open().repo.load()).toBeNull();
   });
 
   test("still shows coffees when photos cannot be signed", async () => {
-    replyWithSnapshot([coffeeRow({ photo_path: PATH })]);
+    replies[LOAD] = json(snapshotWith([coffeeRow({ photo_path: PATH })]));
     replies[SIGN] = json({ message: "down" }, 500);
     expect((await open().repo.load())?.coffees).toMatchObject([{ id: COFFEE, photoUrl: null }]);
   });
 
-  test.each<[string, Record<string, unknown>]>([
-    ["an unknown flavour", { flavours: ["metal"] }],
-    ["a missing verdict", { go_back: null }],
-    ["a bad date", { had_at: "yesterday" }],
-  ])("refuses a reply with %s", async (_what, change) => {
-    replyWithSnapshot([coffeeRow(change)]);
+  test.each<[string, unknown]>([
+    ["an unknown flavour", snapshotWith([coffeeRow({ flavours: ["metal"] })])],
+    ["a missing verdict", snapshotWith([coffeeRow({ verdict: null })])],
+    ["a bad date", snapshotWith([coffeeRow({ had_at: "yesterday" })])],
+    ["a list that is missing", snapshotWith([], { likes: undefined })],
+    ["an unknown visibility", snapshotWith([], { me: { ...person(ME, "Ana"), visibility: "friends" } })],
+    [
+      "a position below zero",
+      snapshotWith([], { rankings: [{ user_id: ME, cafe_id: CAFE, verdict: "back", position: -1 }] }),
+    ],
+    [
+      "a comment without an author",
+      snapshotWith([], {
+        comments: [{ id: FRIEND, coffee_id: COFFEE, author: null, text: "x", created_at: "2026-12-30T10:00:00Z" }],
+      }),
+    ],
+    ["nothing in it", null],
+  ])("refuses a reply with %s", async (_what, reply) => {
+    replies[LOAD] = json(reply);
     await expect(open().repo.load()).rejects.toMatchObject({ name: "RepoError", code: "unavailable" });
   });
 
   test("tells signed out, offline and server trouble apart", async () => {
-    replyWithSnapshot([]);
-    replies[COFFEES] = json({ code: "PGRST303", message: "JWT expired" }, 401);
+    replies[LOAD] = json({ code: "PGRST303", message: "JWT expired" }, 401);
     await expect(open().repo.load()).rejects.toMatchObject({ code: "signed-out" });
-    replies[COFFEES] = offline;
+    replies[LOAD] = offline;
     await expect(open().repo.load()).rejects.toMatchObject({ code: "offline" });
-    replies[COFFEES] = json({ message: "x" }, 503);
+    replies[LOAD] = json({ message: "x" }, 503);
     await expect(open().repo.load()).rejects.toMatchObject({ code: "unavailable" });
     stored.clear();
     await expect(open().repo.load()).rejects.toMatchObject({ code: "signed-out" });
@@ -192,11 +217,11 @@ describe("addCoffee (server mocked)", () => {
     cafe: { placeRef: null, name: " Bench by the canal ", address: " ", lat: 51.5, lng: -0.1 },
     drink: "Filter",
     flavours: ["berry"],
-    goBack: true,
+    verdict: "back",
     note: " Lovely ",
     photo: new Blob(["jpeg"], { type: "image/jpeg" }),
   };
-  const saved = json([{ cafe_id: CAFE, unused_photo: null }]);
+  const saved = json([{ cafe_id: CAFE, unused_photo: null, unranked: true }]);
 
   beforeEach(() => {
     replies[UPLOAD] = json({ Key: PATH, Id: "1" });
@@ -205,14 +230,14 @@ describe("addCoffee (server mocked)", () => {
 
   test("uploads the photo, then saves the coffee and cafe in one call", async () => {
     replies[ADD] = saved;
-    expect(await open().repo.addCoffee(input)).toEqual({ cafeId: CAFE });
+    expect(await open().repo.addCoffee(input)).toEqual({ cafeId: CAFE, unranked: true });
     expect(routes()).toEqual([UPLOAD, ADD]);
     expect(sent(ADD)).toEqual([
       {
         p_id: COFFEE,
         p_drink: "Filter",
         p_flavours: ["berry"],
-        p_go_back: true,
+        p_verdict: "back",
         p_note: "Lovely",
         p_photo_path: PATH,
         p_cafe_id: null,
@@ -250,7 +275,7 @@ describe("addCoffee (server mocked)", () => {
   });
 
   test("a retry without the photo removes the one left from before", async () => {
-    replies[ADD] = json([{ cafe_id: CAFE, unused_photo: PATH }]);
+    replies[ADD] = json([{ cafe_id: CAFE, unused_photo: PATH, unranked: false }]);
     await open().repo.addCoffee({ ...input, photo: null });
     expect(routes()).toEqual([ADD, REMOVE]);
   });
@@ -265,8 +290,8 @@ describe("addCoffee (server mocked)", () => {
 describe("changing and deleting a coffee (server mocked)", () => {
   const PATCH = "PATCH /rest/v1/coffees";
   const DELETE = "DELETE /rest/v1/coffees";
-  const edit = { drink: "Latte", flavours: ["nutty"], goBack: false, note: "" } as const;
-  const details = { drink: "Latte", flavours: ["nutty"], go_back: false, note: "" };
+  const edit = { drink: "Latte", flavours: ["nutty"], verdict: "once", note: "" } as const;
+  const details = { drink: "Latte", flavours: ["nutty"], verdict: "once", note: "" };
   const save = (photo: Parameters<ReturnType<typeof open>["repo"]["updateCoffee"]>[1]["photo"]) =>
     open().repo.updateCoffee(COFFEE, { ...edit, flavours: [...edit.flavours], photo });
 
@@ -319,25 +344,34 @@ describe("invites and names (server mocked)", () => {
   });
 
   test("a name the database refuses, and a deleted account, are explained", async () => {
-    replies["POST /rest/v1/rpc/set_name"] = [
+    replies["POST /rest/v1/rpc/save_profile"] = [
       json({ code: "23514", message: "violates check constraint" }, 400),
       json({ code: "23503", message: "violates foreign key constraint" }, 409),
     ];
     const { repo } = open();
-    await expect(repo.setName("")).rejects.toMatchObject({ code: "invalid", message: /between 1 and 40/ });
-    await expect(repo.setName("Ghost")).rejects.toMatchObject({ code: "signed-out" });
+    const edit = { name: "", username: "ana", homeCity: null, visibility: "private" } as const;
+    await expect(repo.saveProfile(edit)).rejects.toMatchObject({ code: "invalid", message: /up to 40/ });
+    await expect(repo.saveProfile({ ...edit, name: "Ghost" })).rejects.toMatchObject({ code: "signed-out" });
   });
 });
 
-test("an export holds my coffees with their cafes, and photo links that last a day (server mocked)", async () => {
-  replyWithSnapshot([coffeeRow({ photo_path: PATH }), coffeeRow({ id: FRIEND, user_id: FRIEND })]);
+test("photo links in an export last a day (server mocked)", async () => {
+  replies[LOAD] = json(snapshotWith([coffeeRow({ photo_path: PATH })]));
+  replies["POST /rest/v1/rpc/my_comments"] = json([]);
   replies[SIGN] = json([{ path: PATH, signedURL: "/x?token=t", error: null }]);
-  const data = await open().repo.exportData();
-  expect(data).toMatchObject({ profile: { name: "Ana" }, friends: ["Ben"] });
-  expect(data.coffees).toHaveLength(1);
-  expect(data.coffees[0]).toMatchObject({ id: COFFEE, cafe: { placeRef: "osm:N1", name: "Kiln Lane Coffee" } });
-  expect(data.coffees[0]).not.toHaveProperty("userId");
+  expect((await open().repo.exportData()).coffees).toHaveLength(1);
   expect(sent(SIGN)).toMatchObject([{ expiresIn: 86400 }]);
+});
+
+test("every error the migration raises by name has its own message, except one the app never shows", async () => {
+  const sql = await readFile(new URL("../supabase/migrations/20261230224925_init.sql", import.meta.url), "utf8");
+  const names = new Set([...sql.matchAll(/raise exception '([a-z-]+)'/g)].map((match) => match[1] ?? ""));
+  expect(names.size).toBeGreaterThan(12);
+  const plain = toRepoError({ code: "P0001", status: 400, message: "anything else" }, "x").message;
+  const unexplained = [...names].filter(
+    (message) => toRepoError({ code: "P0001", status: 400, message }, "x").message === plain,
+  );
+  expect(unexplained).toEqual(["photos-remain"]);
 });
 
 describe("deleteAccount (server mocked)", () => {
