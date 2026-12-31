@@ -7,10 +7,12 @@ import {
   MAX_CAFE_NAME,
   MAX_FLAVOURS,
   MAX_NOTE,
+  VERDICTS,
   type Cafe,
   type Drink,
   type NewCafe,
   type NewCoffee,
+  type Verdict,
 } from "./types";
 
 export interface Draft {
@@ -20,7 +22,7 @@ export interface Draft {
   cafe: Cafe | NewCafe | null;
   drink: Drink | null;
   flavours: FlavourId[];
-  goBack: boolean | null;
+  verdict: Verdict | null;
   note: string;
 }
 
@@ -29,14 +31,14 @@ export type Missing = "cafe" | "drink" | "flavours" | "verdict";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** crypto.randomUUID is missing on plain http, which is how a phone reaches a laptop on the same network. */
-function newId(): string {
+export function newId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-a${hex.slice(17, 20)}-${hex.slice(20)}`;
 }
 
 export function emptyDraft(): Draft {
-  return { id: newId(), cafe: null, drink: null, flavours: [], goBack: null, note: "" };
+  return { id: newId(), cafe: null, drink: null, flavours: [], verdict: null, note: "" };
 }
 
 export function hasContent(draft: Draft): boolean {
@@ -44,7 +46,7 @@ export function hasContent(draft: Draft): boolean {
     draft.cafe !== null ||
     draft.drink !== null ||
     draft.flavours.length > 0 ||
-    draft.goBack !== null ||
+    draft.verdict !== null ||
     draft.note !== ""
   );
 }
@@ -60,15 +62,15 @@ export function missingFrom(draft: Draft): Missing[] {
   if (draft.cafe === null) missing.push("cafe");
   if (draft.drink === null) missing.push("drink");
   if (draft.flavours.length === 0) missing.push("flavours");
-  if (draft.goBack === null) missing.push("verdict");
+  if (draft.verdict === null) missing.push("verdict");
   return missing;
 }
 
 /** Null until everything needed is there. */
 export function toNewCoffee(draft: Draft, photo: Blob | null): NewCoffee | null {
-  const { id, cafe, drink, flavours, goBack, note } = draft;
-  if (cafe === null || drink === null || flavours.length === 0 || goBack === null) return null;
-  return { id, cafe: "id" in cafe ? { id: cafe.id } : cafe, drink, flavours, goBack, note, photo };
+  const { id, cafe, drink, flavours, verdict, note } = draft;
+  if (cafe === null || drink === null || flavours.length === 0 || verdict === null) return null;
+  return { id, cafe: "id" in cafe ? { id: cafe.id } : cafe, drink, flavours, verdict, note, photo };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -93,6 +95,12 @@ function parseCafe(value: unknown): Cafe | NewCafe | null {
   return typeof id === "string" ? { id, ...place } : place;
 }
 
+/** Drafts from before there were three verdicts say goBack instead, and keep what was chosen. */
+function parseVerdict({ verdict, goBack }: Record<string, unknown>): Verdict | null {
+  if (typeof goBack === "boolean" && verdict === undefined) return goBack ? "back" : "once";
+  return VERDICTS.find((name) => name === verdict) ?? null;
+}
+
 /** Storage can be edited or left over from an older build. A field that makes no sense is left blank. */
 export function parseDraft(json: string): Draft | null {
   let value: unknown;
@@ -110,10 +118,13 @@ export function parseDraft(json: string): Draft | null {
     cafe: parseCafe(value.cafe),
     drink: DRINKS.find((drink) => drink === value.drink) ?? null,
     flavours: [...new Set(flavours)].slice(0, MAX_FLAVOURS),
-    goBack: typeof value.goBack === "boolean" ? value.goBack : null,
+    verdict: parseVerdict(value),
     note: isText(value.note, 0, MAX_NOTE) ? value.note : "",
   };
 }
+
+/** More than anyone logs while a second tab sits open. */
+const SAVED_KEPT = 20;
 
 const DATABASE = "regulars";
 const PHOTOS = "draft-photos";
@@ -188,6 +199,32 @@ export class DraftStore {
       return true;
     } catch {
       return false;
+    }
+  }
+
+  /**
+   * Two tabs can hold the same draft. Once one has saved it, the other has to log a coffee of its own, because sending
+   * a used id again would count as a retry and replace the first coffee.
+   */
+  markSaved(draftId: string): void {
+    try {
+      const ids = [draftId, ...this.#saved()].slice(0, SAVED_KEPT);
+      window.localStorage.setItem(`${this.#key}:saved`, JSON.stringify(ids));
+    } catch {
+      // Without storage no other tab can have picked up this draft.
+    }
+  }
+
+  wasSaved(draftId: string): boolean {
+    return this.#saved().includes(draftId);
+  }
+
+  #saved(): unknown[] {
+    try {
+      const ids: unknown = JSON.parse(window.localStorage.getItem(`${this.#key}:saved`) ?? "[]");
+      return Array.isArray(ids) ? ids : [];
+    } catch {
+      return [];
     }
   }
 

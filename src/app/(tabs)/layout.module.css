@@ -1,0 +1,20 @@
+.page {
+  padding-bottom: var(--tab-bar);
+  padding-left: var(--side-rail);
+}
+
+.skip {
+  position: fixed;
+  z-index: 5;
+  top: var(--space-2);
+  left: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: var(--white);
+  font-weight: var(--weight-strong);
+}
+
+.skip:not(:focus) {
+  clip-path: inset(50%);
+}

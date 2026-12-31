@@ -9,7 +9,7 @@ const full = (changes: Partial<Draft> = {}): Draft => ({
   cafe,
   drink: "Filter",
   flavours: ["berry", "citrus"],
-  goBack: false,
+  verdict: "once",
   note: "Loud.",
   ...changes,
 });
@@ -39,7 +39,7 @@ describe("a new draft", () => {
   it("names everything still needed, in screen order", () => {
     expect(missingFrom(emptyDraft())).toEqual(["cafe", "drink", "flavours", "verdict"]);
     expect(missingFrom(full())).toEqual([]);
-    expect(missingFrom(full({ goBack: null }))).toEqual(["verdict"]);
+    expect(missingFrom(full({ verdict: null }))).toEqual(["verdict"]);
   });
 });
 
@@ -73,7 +73,7 @@ describe("reading a stored draft", () => {
       cafe: { ...cafe, lat: 900 },
       drink: "Tea",
       flavours: ["berry", "berry", "petrol", "toString", "nutty", "smoky", "earthy", "spicy"],
-      goBack: "yes",
+      verdict: "yes",
       note: "x".repeat(281),
     };
     const read = parseDraft(JSON.stringify(broken));
@@ -82,9 +82,19 @@ describe("reading a stored draft", () => {
       cafe: null,
       drink: null,
       flavours: ["berry", "nutty", "smoky", "earthy"],
-      goBack: null,
+      verdict: null,
       note: "",
     });
+  });
+
+  it.each([
+    [true, "back"],
+    [false, "once"],
+    [null, null],
+  ])("reads a draft from before there were three verdicts, where goBack was %j", (goBack, verdict) => {
+    const old: Partial<Draft> = full();
+    delete old.verdict;
+    expect(parseDraft(JSON.stringify({ ...old, goBack }))).toEqual({ ...old, verdict });
   });
 
   it.each(["", "null", "[]", "{", '{"id":"nope"}'])("starts afresh from %j", (json) => {
@@ -101,6 +111,19 @@ describe("the draft store", () => {
     expect(new DraftStore("jess").write(draft)).toBe(true);
     expect(new DraftStore("jess").read()).toEqual(draft);
     expect(new DraftStore("tom").read()).toBeNull();
+  });
+
+  it("remembers which drafts became coffees, so a second tab does not send the same id", async () => {
+    const [mine, next] = [full(), full()];
+    const store = new DraftStore("jess");
+    store.markSaved(mine.id);
+    store.markSaved(next.id);
+    await store.clear();
+    const otherTab = new DraftStore("jess");
+    expect(otherTab.wasSaved(mine.id)).toBe(true);
+    expect(otherTab.wasSaved(next.id)).toBe(true);
+    expect(otherTab.wasSaved(full().id)).toBe(false);
+    expect(new DraftStore("tom").wasSaved(mine.id)).toBe(false);
   });
 
   it("says so when the browser has no room", () => {
@@ -120,6 +143,8 @@ describe("the draft store", () => {
     const store = new DraftStore("jess");
     expect(store.read()).toBeNull();
     expect(store.write(full())).toBe(false);
+    store.markSaved("any");
+    expect(store.wasSaved("any")).toBe(false);
     expect(await store.readPhoto("any")).toBeNull();
     expect(await store.writePhoto("any", new Blob(["x"]))).toBe(false);
     await expect(store.clear()).resolves.toBeUndefined();

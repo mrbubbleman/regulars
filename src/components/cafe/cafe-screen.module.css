@@ -1,0 +1,248 @@
+.page {
+  max-width: calc(var(--form) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding: calc(var(--space-1) + var(--safe-top)) var(--gutter) 0;
+}
+
+.header {
+  /* A name can be one long word. */
+  overflow-wrap: anywhere;
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-3);
+}
+
+.cup {
+  width: 5rem;
+  height: 5rem;
+}
+
+.header h1,
+.unknown h1 {
+  font: var(--type-heading);
+  letter-spacing: var(--track-large);
+}
+
+.header p,
+.soft {
+  color: var(--ink-soft);
+}
+
+.header p {
+  margin-top: var(--space-1);
+}
+
+.soft {
+  font-size: var(--text-small);
+}
+
+/* On a phone the same link waits at the bottom, by the thumb. */
+.logWide {
+  display: none;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+/* Three figures on one tray, like the drinks. */
+.scores {
+  display: grid;
+  overflow: hidden;
+  grid-template-columns: repeat(3, 1fr);
+  margin-top: var(--space-4);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--white);
+}
+
+.scores > div {
+  display: grid;
+  align-content: start;
+  grid-template-rows: auto 1fr;
+  gap: var(--space-2);
+  padding: var(--space-3);
+}
+
+.scores > div + div {
+  border-left: var(--hairline) solid var(--line);
+}
+
+.scores dt {
+  min-height: 2.35rem;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+}
+
+.scores dd {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.missing {
+  color: var(--ink-soft);
+  font-weight: var(--weight-label);
+  line-height: var(--text-heading);
+}
+
+.why {
+  color: var(--ink-soft);
+  font-size: var(--text-caption);
+  line-height: var(--leading-snug);
+}
+
+.compare a {
+  display: inline-flex;
+  min-height: var(--target);
+  align-items: center;
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.columns {
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-4) var(--space-5);
+}
+
+.columns h2 {
+  font-size: var(--text-title);
+  letter-spacing: var(--track-title);
+}
+
+.verdicts li {
+  position: relative;
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+  border-bottom: var(--hairline) solid var(--line);
+  line-height: var(--leading-snug);
+}
+
+.verdicts li > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.verdicts a {
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+/* The whole row opens the person. */
+.verdicts a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.verdicts a:focus-visible {
+  outline: none;
+}
+
+.verdicts a:focus-visible::after {
+  border-radius: var(--radius-control);
+  outline: var(--focus) solid var(--cobalt);
+}
+
+.verdicts p {
+  font-size: var(--text-small);
+}
+
+.coffees li {
+  border-bottom: var(--hairline) solid var(--line);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 9rem;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.bar {
+  position: sticky;
+  z-index: 2;
+  bottom: var(--tab-bar);
+  margin-inline: calc(-1 * var(--gutter));
+  padding: var(--space-2) var(--gutter);
+  border-top: var(--hairline) solid var(--line);
+  background: var(--milk);
+}
+
+/* The Log tab stands proud of its bar, and this has to clear it. */
+@media (max-width: 39.99rem) {
+  .bar {
+    padding-bottom: calc(var(--space-2) + 1rem);
+  }
+}
+
+.unknown {
+  display: grid;
+  max-width: var(--prose);
+  justify-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+@media (hover: hover) {
+  .verdicts a:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (min-width: 60rem) {
+  .header {
+    justify-content: start;
+    grid-template-columns: auto auto;
+    gap: var(--space-5);
+  }
+
+  .cup {
+    width: 7rem;
+    height: 7rem;
+    order: -1;
+  }
+
+  .page {
+    padding-block: var(--space-6);
+  }
+
+  .header h1 {
+    font-size: var(--text-display);
+  }
+
+  .scores {
+    max-width: var(--column);
+  }
+
+  .scores dt {
+    min-height: 0;
+  }
+
+  .columns {
+    align-items: start;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--space-7);
+  }
+
+  .bar {
+    display: none;
+  }
+
+  .logWide {
+    display: inline-flex;
+    min-height: var(--target);
+  }
+}

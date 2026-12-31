@@ -1,5 +1,6 @@
-import { DRINKS, type Drink } from "@/lib/types";
+import { DRINKS, VERDICTS, type Drink, type Verdict } from "@/lib/types";
 import { VerdictMark } from "../icons";
+import { VERDICT_WORDS } from "../words";
 import { Field } from "./field";
 import styles from "./choices.module.css";
 
@@ -26,29 +27,24 @@ export function DrinkField({ drink, hint, problem, onChange }: DrinkFieldProps) 
 }
 
 interface VerdictFieldProps {
-  goBack: boolean | null;
+  verdict: Verdict | null;
   problem: string | null;
-  onChange: (goBack: boolean) => void;
+  onChange: (verdict: Verdict) => void;
 }
 
-export function VerdictField({ goBack, problem, onChange }: VerdictFieldProps) {
+export function VerdictField({ verdict, problem, onChange }: VerdictFieldProps) {
   return (
-    <Field id="verdict" label="Verdict" problem={problem} quiet>
+    <Field id="verdict" label="Would you go back?" problem={problem}>
       <div className={styles.verdicts}>
-        <label className={styles.goBack}>
-          <input type="radio" name="verdict" checked={goBack === true} onChange={() => onChange(true)} />
-          <span>
-            <VerdictMark goBack />
-            I’d go back
-          </span>
-        </label>
-        <label className={styles.once}>
-          <input type="radio" name="verdict" checked={goBack === false} onChange={() => onChange(false)} />
-          <span>
-            <VerdictMark goBack={false} />
-            Once was enough
-          </span>
-        </label>
+        {VERDICTS.map((name) => (
+          <label key={name} data-verdict={name}>
+            <input type="radio" name="verdict" checked={verdict === name} onChange={() => onChange(name)} />
+            <span>
+              <VerdictMark verdict={name} />
+              {VERDICT_WORDS[name]}
+            </span>
+          </label>
+        ))}
       </div>
     </Field>
   );

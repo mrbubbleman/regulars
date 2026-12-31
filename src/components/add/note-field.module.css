@@ -1,0 +1,27 @@
+.add {
+  justify-self: start;
+  margin-left: calc(-1 * var(--space-3));
+}
+
+.note {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.note label {
+  font-weight: var(--weight-strong);
+}
+
+.note textarea {
+  width: 100%;
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  resize: vertical;
+}
+
+.note p {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}

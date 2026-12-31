@@ -1,0 +1,230 @@
+/* A page with one thing to do. */
+.welcome {
+  display: grid;
+  max-width: calc(var(--dialog) + var(--gutter) * 2);
+  align-content: start;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  margin-inline: auto;
+  padding: calc(var(--space-6) + var(--safe-top)) var(--gutter) calc(var(--space-6) + var(--safe-bottom));
+}
+
+/* The drawing has room around it, which would set the cup in from the text below. */
+.cups {
+  display: flex;
+  gap: var(--space-3);
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* Two of them shrink rather than run off a narrow screen with large text. */
+.cups > * {
+  width: calc(var(--avatar) * 2);
+  min-width: 0;
+  height: auto;
+  flex: 0 1 auto;
+  aspect-ratio: 1;
+}
+
+.task {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--space-4);
+}
+
+.task h1 {
+  font: var(--type-heading);
+  letter-spacing: var(--track-large);
+}
+
+/* The same size as the heading under it, so it stands well clear. */
+.brand {
+  padding-bottom: var(--space-5);
+}
+
+.nameCup {
+  display: grid;
+  place-items: center;
+}
+
+.nameCup > * {
+  grid-area: 1 / 1;
+}
+
+.nameCup > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.nameCup > span {
+  position: relative;
+  color: var(--ink-soft);
+  font: var(--type-heading);
+  line-height: 1;
+}
+
+.plain {
+  padding: var(--space-7) var(--gutter);
+}
+
+/* Forms */
+.form,
+.body,
+.others {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.others {
+  gap: var(--space-2);
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.field label {
+  font-weight: var(--weight-strong);
+}
+
+.field input {
+  width: 100%;
+  min-height: var(--thumb);
+  padding-inline: var(--space-3);
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  background: var(--white);
+}
+
+.field input[aria-invalid="true"] {
+  border: var(--stroke) solid var(--ink);
+}
+
+.field .code {
+  font-size: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.3em;
+}
+
+.hint,
+.problem {
+  display: flex;
+  min-height: var(--space-5);
+  align-items: flex-start;
+  gap: var(--space-1);
+  font-size: var(--text-small);
+}
+
+.hint:empty {
+  display: none;
+}
+
+.hint,
+.soft {
+  color: var(--ink-soft);
+}
+
+.soft {
+  font-size: var(--text-small);
+}
+
+.problem {
+  font-weight: var(--weight-strong);
+}
+
+.promise {
+  padding-top: var(--space-3);
+  border-top: var(--hairline) solid var(--line);
+}
+
+.wait {
+  font-variant-numeric: tabular-nums;
+}
+
+.form button[aria-disabled="true"],
+.body button[aria-disabled="true"],
+.others button[aria-disabled="true"] {
+  cursor: default;
+}
+
+.others button[aria-disabled="true"] {
+  border-color: var(--line);
+  color: var(--ink-soft);
+}
+
+/* Settings */
+.section {
+  display: grid;
+  gap: var(--space-3);
+  padding-block: var(--space-5);
+}
+
+.section + .section {
+  border-top: var(--hairline) solid var(--line);
+}
+
+.section h2 {
+  font: var(--type-title);
+  letter-spacing: var(--track-title);
+}
+
+/* The dialogs open in here too, and have a width of their own. */
+.section > .body {
+  justify-items: start;
+}
+
+.section > .body > :not(button, dialog) {
+  width: 100%;
+}
+
+.people li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+}
+
+.people div {
+  min-width: 0;
+  flex: 1;
+  line-height: var(--leading-snug);
+}
+
+.name {
+  font-weight: var(--weight-strong);
+}
+
+@media (min-width: 60rem) {
+  .welcome {
+    max-width: none;
+    min-height: 100dvh;
+    align-content: center;
+    align-items: center;
+    justify-content: center;
+    grid-template-columns: minmax(0, var(--dialog));
+    gap: var(--space-7);
+  }
+
+  .welcome:has(> .cups) {
+    grid-template-columns: var(--aside) minmax(0, var(--dialog));
+  }
+
+  .cups {
+    justify-content: flex-end;
+  }
+
+  .cups > * {
+    width: calc(var(--aside) * 0.75);
+  }
+
+  .cups:has(> :nth-child(2)) > * {
+    width: calc(var(--aside) / 2);
+  }
+
+  .task h1,
+  .nameCup > span {
+    font-size: var(--text-display);
+  }
+}

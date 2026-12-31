@@ -1,19 +1,20 @@
 .form {
   position: relative;
   display: grid;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
-/* The Save bar must not cover whatever has the focus. */
+/* The Save bar must not cover whatever has the focus. With a message in it, log-form.tsx measures it instead. */
 .column :is(button, input, label, textarea) {
   scroll-margin-bottom: calc(var(--thumb) * 2);
 }
 
 .column {
+  container-type: inline-size;
   display: grid;
   min-width: 0;
   align-content: start;
-  gap: var(--space-3);
+  gap: var(--space-2);
 }
 
 /* Sits level with the page heading, which the page renders before the form has loaded. */
@@ -21,34 +22,6 @@
   position: absolute;
   right: calc(-1 * var(--space-3));
   bottom: 100%;
-  font-size: var(--text-small);
-}
-
-.addNote {
-  justify-self: start;
-  margin-left: calc(-1 * var(--space-3));
-}
-
-.note {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.note label {
-  font-weight: var(--weight-strong);
-}
-
-.note textarea {
-  width: 100%;
-  padding: var(--space-3);
-  border: var(--hairline) solid var(--steel);
-  border-radius: var(--radius-control);
-  background: var(--white);
-  resize: vertical;
-}
-
-.note p {
-  color: var(--ink-soft);
   font-size: var(--text-small);
 }
 

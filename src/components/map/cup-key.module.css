@@ -1,0 +1,30 @@
+.open {
+  min-height: var(--target);
+  margin-left: auto;
+  color: var(--cobalt);
+  font-weight: var(--weight-strong);
+}
+
+.key {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.key ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.key li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-snug);
+}
+
+.key svg {
+  width: 4rem;
+  height: 4rem;
+}

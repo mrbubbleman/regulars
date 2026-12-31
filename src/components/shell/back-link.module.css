@@ -1,0 +1,9 @@
+.back {
+  display: inline-flex;
+  min-height: var(--target);
+  align-items: center;
+  margin-left: calc(-1 * var(--space-1));
+  padding-right: var(--space-2);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}

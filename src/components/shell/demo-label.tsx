@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DraftStore } from "@/lib/draft";
 import { toRepoError, useRepo } from "@/lib/repo";
 import button from "../ui/button.module.css";
 import { Dialog } from "../ui/dialog";
@@ -10,16 +11,16 @@ import styles from "./demo-label.module.css";
 type ResetState = { step: "closed" } | { step: "asking" } | { step: "failed"; message: string };
 
 /** Says that this is sample data, and offers to put it back. */
-export function DemoLabel({ onReset }: { onReset: () => void }) {
-  const { demo, refresh } = useRepo();
+export function DemoLabel() {
+  const { demo, state, refresh } = useRepo();
   const [reset, setReset] = useState<ResetState>({ step: "closed" });
   if (!demo) return null;
 
   async function confirm(repo: NonNullable<typeof demo>) {
     try {
       await repo.reset();
+      if (state.status === "ready") await new DraftStore(state.snapshot.me.id).clear();
       await refresh();
-      onReset();
       setReset({ step: "closed" });
     } catch (error) {
       setReset({ step: "failed", message: toRepoError(error).message });
@@ -35,8 +36,8 @@ export function DemoLabel({ onReset }: { onReset: () => void }) {
         <Dialog title="This is sample data" size="note" onClose={() => setReset({ step: "closed" })}>
           <div className={styles.body}>
             <p>
-              The people and cafés are made up. What you log stays in this browser and nobody else sees it. Resetting
-              puts the sample data back and removes any coffees you have added.
+              The people and cafés are made up. What you do here stays in this browser and nobody else sees it.
+              Resetting puts the sample data back and removes anything you have added.
             </p>
             {reset.step === "failed" ? <Message text={reset.message} /> : null}
             <div className={styles.actions}>
@@ -44,7 +45,7 @@ export function DemoLabel({ onReset }: { onReset: () => void }) {
                 Reset the demo
               </button>
               <button type="button" className={button.quiet} onClick={() => setReset({ step: "closed" })}>
-                Keep my coffees
+                Leave it as it is
               </button>
             </div>
           </div>

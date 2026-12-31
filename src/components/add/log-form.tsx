@@ -2,24 +2,40 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { DraftStore, emptyDraft, hasContent, missingFrom, toNewCoffee, type Draft, type Missing } from "@/lib/draft";
+import {
+  DraftStore,
+  emptyDraft,
+  hasContent,
+  missingFrom,
+  newId,
+  toNewCoffee,
+  type Draft,
+  type Missing,
+} from "@/lib/draft";
 import type { RepoError } from "@/lib/errors";
 import { preparePhoto } from "@/lib/photo";
 import { toRepoError } from "@/lib/repo";
 import { cafeKey, groupCafes } from "@/lib/taste";
-import { MAX_NOTE, type Cafe, type Repo, type Snapshot } from "@/lib/types";
-import type { Rim } from "../cup/cup";
+import type { Cafe, Repo, Snapshot } from "@/lib/types";
 import button from "../ui/button.module.css";
 import { Dialog } from "../ui/dialog";
 import { Message } from "../ui/message";
+import { cafeHref, viewOf } from "../view";
 import { joinWords } from "../words";
 import { CafeField } from "./cafe-field";
 import { knownCafes, usualDrink, type CafeOption } from "./cafe-options";
 import { DrinkField, VerdictField } from "./choices";
-import { fieldId } from "./field";
+import { bringToField } from "./field";
 import { FlavourField } from "./flavour-field";
 import styles from "./log-form.module.css";
-import { PhotoField, type PhotoState } from "./photo-field";
+import { NoteField } from "./note-field";
+import { PhotoField } from "./photo-field";
+
+type PhotoState =
+  | { status: "none" }
+  | { status: "reading" }
+  | { status: "ready"; blob: Blob; url: string }
+  | { status: "failed"; message: string };
 
 type SaveState =
   { status: "idle" } | { status: "incomplete" } | { status: "saving" } | { status: "failed"; error: RepoError };
@@ -31,15 +47,9 @@ const PROBLEMS: Record<Missing, string> = {
   verdict: "Choose one",
 };
 
-const COUNT_FROM = 40;
-
 function stillNeeded(missing: readonly Missing[]): string {
   const things = { cafe: "a café", drink: "a drink", flavours: "a flavour", verdict: "whether you’d go back" };
   return `Still needed: ${joinWords(missing.map((name) => things[name]))}.`;
-}
-
-function rimOf(goBack: boolean | null): Rim {
-  return goBack === null ? "undecided" : goBack ? "go-back" : "once";
 }
 
 interface Start {
@@ -84,11 +94,12 @@ export function LogForm({ repo, snapshot, requestedCafe, refresh }: LogFormProps
   const [photo, setPhoto] = useState<PhotoState>({ status: "none" });
   const [kept, setKept] = useState(true);
   const [save, setSave] = useState<SaveState>({ status: "idle" });
-  const [noteOpen, setNoteOpen] = useState(start.draft.note !== "");
+  /** Goes up with each fresh start, so the note folds away again. */
+  const [round, setRound] = useState(0);
   const [clearing, setClearing] = useState(false);
   /** The newest choice wins when a second photo is picked before the first is ready. */
   const preparing = useRef<Promise<PhotoState> | null>(null);
-  const focusNote = useRef(false);
+  const bar = useRef<HTMLDivElement>(null);
 
   const groups = useMemo(() => groupCafes(snapshot), [snapshot]);
   const known = useMemo(() => knownCafes(groups, snapshot.me.id), [groups, snapshot.me.id]);
@@ -97,6 +108,8 @@ export function LogForm({ repo, snapshot, requestedCafe, refresh }: LogFormProps
   const problem = (name: Missing) => (save.status === "incomplete" && missing.includes(name) ? PROBLEMS[name] : null);
 
   function update(changes: Partial<Draft>) {
+    // A late tap while the next page loads would open the form again, and a second save would log a second coffee.
+    if (save.status === "saving") return;
     const next = { ...draft, ...changes };
     setDraft(next);
     setKept(store.write(next));
@@ -134,7 +147,7 @@ export function LogForm({ repo, snapshot, requestedCafe, refresh }: LogFormProps
     update({ cafe, drink: draft.drink ?? usualDrink(groups, cafe, snapshot.me.id) });
     settleOffer();
     // The button that was pressed has gone, so put focus on the next thing to do.
-    requestAnimationFrame(() => focusField("cafe"));
+    requestAnimationFrame(() => bringToField("cafe", bar.current));
   }
 
   function settleOffer() {
@@ -171,22 +184,28 @@ export function LogForm({ repo, snapshot, requestedCafe, refresh }: LogFormProps
     const first = missing[0];
     if (first) {
       setSave({ status: "incomplete" });
-      focusField(first);
+      // Next frame, when the bar has its message and its full height.
+      requestAnimationFrame(() => bringToField(first, bar.current));
       return;
     }
     setSave({ status: "saving" });
     const finished = preparing.current ? await preparing.current : photo;
-    const input = toNewCoffee(draft, withPhoto && finished.status === "ready" ? finished.blob : null);
+    let sending = draft;
+    if (store.wasSaved(draft.id)) {
+      // Another tab has logged the coffee this draft began as. Kept, so that a retry sends the same id again.
+      sending = { ...draft, id: newId() };
+      setDraft(sending);
+      store.write(sending);
+    }
+    const input = toNewCoffee(sending, withPhoto && finished.status === "ready" ? finished.blob : null);
     if (!input) return;
     try {
-      const { cafeId } = await repo.addCoffee(input);
+      const { cafeId, unranked } = await repo.addCoffee(input);
+      store.markSaved(sending.id);
       await store.clear();
       const after = await refresh();
-      const cafe = after?.cafes.find((row) => row.id === cafeId);
-      const params = new URLSearchParams({ saved: "1" });
-      if (cafe) params.set("cafe", cafeKey(cafe));
       // Replaced, so Back does not return to a form that has been sent.
-      router.replace(`/?${params}`);
+      router.replace(after ? nextPage(after, cafeId, unranked) : "/");
     } catch (error) {
       setSave({ status: "failed", error: toRepoError(error) });
     }
@@ -198,13 +217,12 @@ export function LogForm({ repo, snapshot, requestedCafe, refresh }: LogFormProps
     setDraft(emptyDraft());
     setSave({ status: "idle" });
     setOffer(null);
-    setNoteOpen(false);
+    setRound((count) => count + 1);
     setKept(true);
     setClearing(false);
     void store.clear();
   }
 
-  const left = MAX_NOTE - draft.note.length;
   return (
     // Not a form element: the café dialog has a form of its own, and one cannot sit inside another.
     <div className={styles.form}>
@@ -236,43 +254,20 @@ export function LogForm({ repo, snapshot, requestedCafe, refresh }: LogFormProps
       <div className={styles.column}>
         <FlavourField
           chosen={draft.flavours}
-          rim={rimOf(draft.goBack)}
+          rim={draft.verdict ?? "none"}
           problem={problem("flavours")}
           onChange={(flavours) => update({ flavours })}
         />
-        <VerdictField goBack={draft.goBack} problem={problem("verdict")} onChange={(goBack) => update({ goBack })} />
-        {noteOpen ? (
-          <div className={styles.note}>
-            <label htmlFor="note">Note</label>
-            <textarea
-              id="note"
-              ref={(element) => {
-                if (element && focusNote.current) element.focus();
-                focusNote.current = false;
-              }}
-              rows={3}
-              maxLength={MAX_NOTE}
-              value={draft.note}
-              onChange={(event) => update({ note: event.target.value })}
-            />
-            <p role="status">{left <= COUNT_FROM ? `${left} characters left` : null}</p>
-          </div>
-        ) : (
-          <button
-            type="button"
-            className={`${button.quiet} ${styles.addNote}`}
-            onClick={() => {
-              focusNote.current = true;
-              setNoteOpen(true);
-            }}
-          >
-            Add a note
-          </button>
-        )}
+        <VerdictField
+          verdict={draft.verdict}
+          problem={problem("verdict")}
+          onChange={(verdict) => update({ verdict })}
+        />
+        <NoteField key={round} note={draft.note} onChange={(note) => update({ note })} />
         {kept ? null : (
           <p className={styles.unkept}>This browser is not keeping drafts. Save before you leave this page.</p>
         )}
-        <div className={styles.bar}>
+        <div className={styles.bar} ref={bar} data-bottom-bar="">
           {save.status === "incomplete" && missing.length > 0 ? <Message text={stillNeeded(missing)} /> : null}
           {save.status === "failed" ? (
             <Message text={`Not saved. ${save.error.message}`}>
@@ -311,8 +306,11 @@ export function LogForm({ repo, snapshot, requestedCafe, refresh }: LogFormProps
   );
 }
 
-function focusField(name: Missing) {
-  const field = document.getElementById(fieldId(name));
-  field?.scrollIntoView({ block: "nearest" });
-  field?.querySelector<HTMLElement>("input, button")?.focus({ preventScroll: true });
+/** To the comparisons when the café has just joined a list with others in it. Otherwise to the café. */
+function nextPage(snapshot: Snapshot, cafeId: string, unranked: boolean): string {
+  const { keyOf, myList, myPlaces } = viewOf(snapshot);
+  const key = keyOf.get(cafeId) ?? cafeId;
+  const verdict = myPlaces.get(key)?.verdict;
+  const hasOthers = myList.some((ranked) => ranked.key !== key && ranked.verdict === verdict);
+  return unranked && hasOthers ? `/rank/${encodeURIComponent(key)}?saved` : `${cafeHref(key)}?saved`;
 }

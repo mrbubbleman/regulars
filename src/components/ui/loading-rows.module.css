@@ -1,0 +1,18 @@
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.cup {
+  width: var(--avatar);
+  height: var(--avatar);
+}
+
+.row span {
+  width: 45%;
+  height: 1rem;
+  border-radius: var(--radius-small);
+  background: var(--glaze);
+}

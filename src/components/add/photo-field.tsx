@@ -6,14 +6,11 @@ import button from "../ui/button.module.css";
 import { Message } from "../ui/message";
 import styles from "./photo-field.module.css";
 
-export type PhotoState =
-  | { status: "none" }
-  | { status: "reading" }
-  | { status: "ready"; blob: Blob; url: string }
-  | { status: "failed"; message: string };
+type PhotoShown =
+  { status: "none" } | { status: "reading" } | { status: "ready"; url: string } | { status: "failed"; message: string };
 
 interface PhotoFieldProps {
-  photo: PhotoState;
+  photo: PhotoShown;
   onChoose: (file: File) => void;
   onRemove: () => void;
 }
@@ -39,7 +36,7 @@ export function PhotoField({ photo, onChoose, onRemove }: PhotoFieldProps) {
       />
       {photo.status === "ready" ? (
         <div className={styles.chosen}>
-          {/* A blob: URL made on this device. */}
+          {/* A blob: URL made on this device, or the one already saved. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={photo.url} alt="Your coffee" />
           <div>
@@ -54,9 +51,12 @@ export function PhotoField({ photo, onChoose, onRemove }: PhotoFieldProps) {
       ) : (
         <button type="button" className={styles.add} onClick={open} aria-busy={photo.status === "reading"}>
           <CameraIcon />
-          <span role="status">{photo.status === "reading" ? "Getting the photo ready" : "Add a photo"}</span>
+          {photo.status === "reading" ? "Getting the photo ready" : "Add a photo"}
         </button>
       )}
+      <p role="status" className="visually-hidden">
+        {photo.status === "reading" ? "Getting the photo ready" : null}
+      </p>
       {photo.status === "failed" ? <Message text={photo.message} /> : null}
     </div>
   );

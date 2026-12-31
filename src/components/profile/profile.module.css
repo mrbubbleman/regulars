@@ -1,0 +1,266 @@
+.page {
+  max-width: calc(var(--form) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding: calc(var(--space-2) + var(--safe-top)) var(--gutter) var(--space-6);
+}
+
+/* Wraps, so that a name set very large gets a line of its own instead of a sliver beside the cup. */
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--space-4);
+  padding-bottom: var(--space-3);
+}
+
+/* The drawing has air around it. This lines its rim up with the text below. */
+.palate {
+  width: 6rem;
+  height: 6rem;
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.unread {
+  display: grid;
+  flex: 1;
+  gap: var(--space-2);
+}
+
+.unread span {
+  width: 60%;
+  height: var(--space-5);
+  border-radius: var(--radius-small);
+  background: var(--glaze);
+}
+
+.unread span:last-child {
+  width: 35%;
+  height: var(--space-4);
+}
+
+.who {
+  min-width: 0;
+  flex: 1 1 7rem;
+  color: var(--ink-soft);
+  line-height: var(--leading-snug);
+}
+
+.who h1,
+.none h1 {
+  color: var(--ink);
+  font: var(--type-heading);
+  letter-spacing: var(--track-large);
+}
+
+.corner {
+  align-self: start;
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.bar > a {
+  display: inline-flex;
+  min-height: var(--target);
+  align-items: center;
+  margin-left: auto;
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.counts {
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  align-items: center;
+  column-gap: var(--space-5);
+}
+
+.counts :is(a, p) {
+  display: flex;
+  min-height: var(--target);
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.follow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  gap: var(--space-3);
+}
+
+.counts strong,
+.facts b {
+  font-weight: var(--weight-strong);
+}
+
+.facts {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  line-height: var(--leading-snug);
+}
+
+.match {
+  display: grid;
+  align-items: baseline;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.match strong {
+  font: var(--type-score);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--track-large);
+}
+
+.soft {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.shortcuts {
+  display: grid;
+  margin-top: var(--space-1);
+  column-gap: var(--space-5);
+  grid-template-columns: repeat(auto-fit, minmax(max(9rem, 34%), 1fr));
+  border-top: var(--hairline) solid var(--line);
+}
+
+.shortcuts li {
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.shortcuts a {
+  display: flex;
+  min-height: var(--thumb);
+  align-items: center;
+  justify-content: space-between;
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+  gap: var(--space-2);
+  text-decoration: none;
+}
+
+.shortcuts span {
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+  font-weight: var(--weight-label);
+}
+
+.shortcuts span[data-waiting="true"] {
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+}
+
+.lists {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+
+.lists h2,
+.none h2 {
+  font: var(--type-title);
+  letter-spacing: var(--track-title);
+}
+
+.coffees li {
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.more {
+  width: 100%;
+  margin-top: var(--space-2);
+}
+
+.none {
+  display: grid;
+  max-width: var(--prose);
+  justify-items: start;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+}
+
+.asking {
+  display: grid;
+  gap: var(--space-2);
+  margin-block: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  background: var(--glaze);
+}
+
+.asking div {
+  display: flex;
+  gap: var(--space-2);
+}
+
+@media (hover: hover) {
+  .counts a:hover,
+  .bar > a:hover,
+  .shortcuts a:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (min-width: 60rem) {
+  .page {
+    padding-top: var(--space-6);
+  }
+
+  .palate {
+    width: 10rem;
+    height: 10rem;
+    grid-row: 1 / -1;
+  }
+
+  .who h1 {
+    font-size: var(--text-display);
+  }
+
+  /* The rail has it too. */
+  .demo {
+    display: none;
+  }
+
+  /* The cup stands beside everything about the person. */
+  .head {
+    display: grid;
+    align-items: start;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: var(--space-5);
+    grid-template-rows: repeat(3, auto);
+  }
+
+  .head > .counts,
+  .head > .follow {
+    grid-column: 2 / -1;
+  }
+
+  .shortcuts {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .facts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--space-2) var(--space-6);
+  }
+
+  .lists {
+    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-7);
+  }
+}

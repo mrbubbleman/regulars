@@ -11,6 +11,6 @@
   color: var(--ink);
 }
 
-.mark[data-go-back="true"] {
+.mark[data-verdict="back"] {
   color: var(--cherry);
 }

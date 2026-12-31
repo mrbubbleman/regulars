@@ -1,0 +1,77 @@
+.aside {
+  display: none;
+}
+
+@media (min-width: 72rem) {
+  main > .aside {
+    position: sticky;
+    top: var(--space-6);
+    display: grid;
+    gap: var(--space-2);
+    grid-column: 2;
+    grid-row: 1 / span 2;
+  }
+
+  .aside h2 {
+    min-height: var(--target);
+    font-size: var(--text-title);
+    letter-spacing: var(--track-title);
+    line-height: var(--target);
+  }
+
+  .aside li {
+    position: relative;
+    display: grid;
+    align-items: start;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
+    border-top: var(--hairline) solid var(--line);
+  }
+
+  .aside li a {
+    color: var(--ink);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-snug);
+    text-decoration: none;
+  }
+
+  .aside li a:hover {
+    text-decoration: underline;
+  }
+
+  .aside li a::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  .aside li a:focus-visible {
+    outline: none;
+  }
+
+  .aside li a:focus-visible::after {
+    border-radius: var(--radius-control);
+    outline: var(--focus) solid var(--cobalt);
+  }
+
+  .aside p {
+    color: var(--ink-soft);
+    font-size: var(--text-small);
+    line-height: var(--leading-snug);
+  }
+
+  .aside > a {
+    display: inline-flex;
+    min-height: var(--target);
+    align-items: center;
+    justify-self: start;
+    font-size: var(--text-small);
+    font-weight: var(--weight-strong);
+  }
+
+  .cup {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}

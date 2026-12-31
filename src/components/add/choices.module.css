@@ -6,7 +6,8 @@
 /* One steel tray with the drinks standing in it. The gaps are the dividers. */
 .tray {
   overflow: hidden;
-  grid-template-columns: repeat(4, 1fr);
+  /* Four across, or fewer when the text is too large for that. */
+  grid-template-columns: repeat(auto-fit, minmax(max(4.4rem, 22%), 1fr));
   gap: var(--hairline);
   border: var(--hairline) solid var(--steel);
   border-radius: var(--radius-control);
@@ -66,22 +67,29 @@
 }
 
 .verdicts {
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(max(5rem, 28%), 1fr));
   gap: var(--space-2);
 }
 
 .verdicts span {
-  display: flex;
-  min-height: var(--button);
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
+  display: grid;
+  min-height: 4rem;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-1);
   padding: var(--space-1);
   border: var(--hairline) solid var(--steel);
   border-radius: var(--radius-control);
   background: var(--white);
+  font-size: var(--text-small);
   font-weight: var(--weight-strong);
   line-height: var(--leading-tight);
+  text-align: center;
+}
+
+.verdicts svg {
+  width: 1.25rem;
+  height: 1.25rem;
 }
 
 .verdicts input:checked + span {
@@ -93,21 +101,18 @@
   color: var(--white);
 }
 
-.goBack input:checked + span {
-  background: var(--cherry);
-}
-
-.once input:checked + span {
+.verdicts input:checked + span {
   background: var(--ink);
 }
 
-@media (max-width: 22rem) {
-  .tray span {
-    font-size: var(--text-caption);
-  }
+.verdicts [data-verdict="back"] input:checked + span {
+  background: var(--cherry);
+}
 
+@media (max-width: 22rem) {
+  .tray span,
   .verdicts span {
-    font-size: var(--text-small);
+    font-size: var(--text-caption);
   }
 }
 

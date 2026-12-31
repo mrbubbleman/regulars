@@ -2,29 +2,26 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { AccountGate } from "@/components/account/account-gate";
+import { RememberMoves } from "@/components/shell/back-link";
+import { NoticeBar } from "@/components/ui/notice-bar";
 import { RepoProvider } from "@/lib/repo";
 import "@/styles/tokens.css";
 import "@/styles/global.css";
 
-const bagel = localFont({
-  src: "../../node_modules/@fontsource/bagel-fat-one/files/bagel-fat-one-latin-400-normal.woff2",
-  weight: "400",
-  variable: "--font-bagel",
-  display: "swap",
-});
-
-const instrument = localFont({
-  src: "../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2",
+/** One file with the weight and optical size axes, so large text gets the tighter display shapes by itself. */
+const inter = localFont({
+  src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-opsz-normal.woff2",
   weight: "400 700",
-  variable: "--font-instrument",
+  variable: "--font-inter",
   display: "swap",
 });
 
 /** Names such as Łukasz need this. Browsers fetch it only when one of these characters is on the page. */
-const instrumentExtended = localFont({
-  src: "../../node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-ext-wght-normal.woff2",
+const interExtended = localFont({
+  src: "../../node_modules/@fontsource-variable/inter/files/inter-latin-ext-opsz-normal.woff2",
   weight: "400 700",
-  variable: "--font-instrument-ext",
+  variable: "--font-inter-ext",
   display: "swap",
   preload: false,
   adjustFontFallback: false,
@@ -33,7 +30,7 @@ const instrumentExtended = localFont({
 
 export const metadata: Metadata = {
   title: { default: "Regulars", template: "%s, Regulars" },
-  description: "A shared coffee map for friends.",
+  description: "The coffees you and your friends drink, ranked and mapped.",
   applicationName: "Regulars",
   appleWebApp: { title: "Regulars", statusBarStyle: "default" },
   formatDetection: { telephone: false, address: false, email: false },
@@ -59,9 +56,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // Every page is rendered per request, because the security policy in proxy.ts carries a fresh nonce.
   await connection();
   return (
-    <html lang="en-GB" className={`${bagel.variable} ${instrument.variable} ${instrumentExtended.variable}`}>
+    <html lang="en-GB" className={`${inter.variable} ${interExtended.variable}`}>
       <body>
-        <RepoProvider>{children}</RepoProvider>
+        <RememberMoves />
+        <RepoProvider>
+          <AccountGate>{children}</AccountGate>
+          <NoticeBar />
+        </RepoProvider>
       </body>
     </html>
   );

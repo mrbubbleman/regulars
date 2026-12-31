@@ -1,0 +1,88 @@
+.list li {
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.verdict {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  font-size: var(--text-small);
+  font-weight: var(--weight-strong);
+}
+
+.row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.list li[data-current="true"] .row {
+  margin-inline: calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--glaze);
+}
+
+.place {
+  min-width: 1.25rem;
+  font-weight: var(--weight-strong);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.cup {
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.text {
+  /* A name can be one long word. */
+  overflow-wrap: anywhere;
+  min-width: 0;
+  flex: 1;
+  line-height: var(--leading-snug);
+}
+
+.text a,
+.text strong {
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+.text a::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.text a:focus-visible {
+  outline: none;
+}
+
+.text a:focus-visible::after {
+  border-radius: var(--radius-control);
+  outline: var(--focus) solid var(--cobalt);
+}
+
+/* Above the link that covers the row. */
+.text button {
+  position: relative;
+  z-index: 1;
+  /* Keeps its height for a thumb without stretching the row. */
+  margin-block: calc(-1 * var(--space-1)) calc(-1 * var(--space-3));
+}
+
+.text p {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+@media (hover: hover) {
+  .text a:hover {
+    text-decoration: underline;
+  }
+}

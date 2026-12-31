@@ -17,21 +17,30 @@
   --cup-coffee: #2a1a1c;
   --cup-foam: #fff3dc;
 
-  /* Type */
-  --font-body: var(--font-instrument), var(--font-instrument-ext), system-ui, sans-serif;
-  --font-display: var(--font-bagel), var(--font-body);
-  --text-caption: 0.8125rem;
-  --text-small: 0.875rem;
-  --text-body: 1rem;
+  /* Type. Inter throughout, so size, weight and space do the work. */
+  --font-body: var(--font-inter), var(--font-inter-ext), system-ui, sans-serif;
+  --text-caption: 0.75rem;
+  --text-small: 0.8125rem;
+  --text-body: 0.9375rem;
+  /* Never smaller, or iOS zooms in on the field. */
+  --text-input: 1rem;
   --text-title: 1.125rem;
+  --text-score: 1.375rem;
   --text-heading: 1.625rem;
-  --text-wordmark: 2.75rem;
+  --text-display: 2.25rem;
   --leading-tight: 1.15;
-  --leading-snug: 1.35;
+  --leading-snug: 1.4;
   --leading-body: 1.5;
   --weight-body: 400;
-  --weight-label: 550;
-  --weight-strong: 650;
+  --weight-label: 500;
+  --weight-strong: 600;
+  --weight-heading: 700;
+  --track-title: -0.01em;
+  --track-large: -0.022em;
+  /* For `font:`, each with its tracking beside it. Scores also need tabular figures. */
+  --type-title: var(--weight-strong) var(--text-title) / var(--leading-snug) var(--font-body);
+  --type-heading: var(--weight-heading) var(--text-heading) / var(--leading-tight) var(--font-body);
+  --type-score: var(--weight-heading) var(--text-score) / 1 var(--font-body);
 
   /* Space */
   --space-1: 0.25rem;
@@ -49,10 +58,17 @@
   --thumb: 3rem;
   --icon: 1.25rem;
   --swatch: 1rem;
-  --rail: 27rem;
+  --panel: 27rem;
+  --column: 38rem;
+  --aside: 19rem;
+  --avatar: 3rem;
   --form: 65rem;
   --dialog: 30rem;
   --prose: 34rem;
+
+  /* The tab bar along the bottom of a phone, or the rail down the side of anything wider. Never both. */
+  --tab-bar: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+  --side-rail: 0px;
 
   /* Shape */
   --hairline: 1px;
@@ -78,9 +94,17 @@
   --safe-top: env(safe-area-inset-top, 0px);
 }
 
+@media (min-width: 40rem) {
+  :root {
+    --tab-bar: 0px;
+    --side-rail: 5.75rem;
+  }
+}
+
 @media (min-width: 60rem) {
   :root {
     --gutter: var(--space-6);
+    --side-rail: 15rem;
   }
 }
 

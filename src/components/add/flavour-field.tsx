@@ -18,7 +18,10 @@ interface FlavourFieldProps {
   onChange: (chosen: FlavourId[]) => void;
 }
 
-/** The flavours stand either side of the cup, so it fills in front of the thumb that is filling it. */
+/**
+ * A plain two-column grid with the cup standing in the middle, so it fills in front of the thumb that is filling it.
+ * Both columns read the same way, swatch then name, which makes twelve names quicker to run down.
+ */
 export function FlavourField({ chosen, rim, problem, onChange }: FlavourFieldProps) {
   const [refused, setRefused] = useState(false);
 
@@ -38,10 +41,10 @@ export function FlavourField({ chosen, rim, problem, onChange }: FlavourFieldPro
       {FLAVOURS.slice(from, to).map(({ id, label, colour }) => (
         <li key={id}>
           <button type="button" aria-pressed={chosen.includes(id)} onClick={() => toggle(id)}>
-            <span>{label}</span>
             <svg viewBox="0 0 18 18" className={styles.swatch} aria-hidden="true">
               <circle cx="9" cy="9" r="9" fill={colour} />
             </svg>
+            <span>{label}</span>
           </button>
         </li>
       ))}

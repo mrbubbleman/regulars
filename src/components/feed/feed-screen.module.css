@@ -1,0 +1,116 @@
+.page {
+  max-width: calc(var(--column) + var(--gutter) * 2);
+  margin-inline: auto;
+  padding: calc(var(--space-1) + var(--safe-top)) var(--gutter) var(--space-6);
+}
+
+.header {
+  display: grid;
+  align-items: center;
+  grid-auto-rows: minmax(var(--target), auto);
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-bottom: var(--space-3);
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+.header h1 {
+  font: var(--type-heading);
+  letter-spacing: var(--track-large);
+}
+
+.title {
+  display: none;
+}
+
+.demo {
+  justify-self: end;
+}
+
+.find {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: var(--space-2);
+}
+
+.search {
+  display: flex;
+  flex: 1 0 auto;
+  min-height: var(--target);
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-3);
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+/* The browser skips drawing entries that are off screen. */
+.feed li {
+  border-bottom: var(--hairline) solid var(--line);
+  content-visibility: auto;
+  contain-intrinsic-size: auto 12rem;
+}
+
+.more {
+  width: 100%;
+  margin-top: var(--space-3);
+}
+
+.end {
+  padding-top: var(--space-5);
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  text-align: center;
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-top: var(--space-6);
+}
+
+.empty h2 {
+  font-size: var(--text-title);
+  letter-spacing: var(--track-title);
+}
+
+@media (min-width: 60rem) {
+  .page {
+    padding-top: var(--space-6);
+  }
+
+  .wordmark {
+    display: none;
+  }
+
+  .title {
+    display: inline;
+  }
+
+  .demo {
+    display: none;
+  }
+
+  .header {
+    row-gap: var(--space-4);
+  }
+}
+
+@media (min-width: 72rem) {
+  .page {
+    display: grid;
+    max-width: calc(var(--column) + var(--aside) + var(--space-7) + var(--gutter) * 2);
+    align-items: start;
+    column-gap: var(--space-7);
+    grid-template-columns: minmax(0, 1fr) var(--aside);
+  }
+
+  /* Loading, empty and failed states belong in this column too. */
+  .page > * {
+    grid-column: 1;
+  }
+}

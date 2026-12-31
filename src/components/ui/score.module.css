@@ -1,0 +1,5 @@
+.score {
+  font: var(--type-score);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--track-large);
+}

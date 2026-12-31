@@ -1,0 +1,62 @@
+.row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+/* The drawing has air around it, so this lines its rim up with the text above. */
+.cup:first-child {
+  margin-left: calc(-1 * var(--space-1));
+}
+
+.text {
+  min-width: 0;
+  /* Buttons go to a line of their own when the text is set so large that they would squeeze the name. */
+  flex: 1 1 5rem;
+  line-height: var(--leading-snug);
+}
+
+.text p {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.text .detail {
+  color: var(--ink);
+}
+
+.name {
+  color: var(--ink);
+  font-weight: var(--weight-strong);
+  text-decoration: none;
+}
+
+/* The whole row opens the page. Buttons in it stay above. */
+.name::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+}
+
+.name:focus-visible {
+  outline: none;
+}
+
+.name:focus-visible::after {
+  border-radius: var(--radius-control);
+  outline: var(--focus) solid var(--cobalt);
+}
+
+.row button {
+  position: relative;
+  z-index: 1;
+}
+
+@media (hover: hover) {
+  .name:hover {
+    text-decoration: underline;
+  }
+}

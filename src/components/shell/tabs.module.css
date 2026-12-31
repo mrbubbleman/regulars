@@ -1,0 +1,291 @@
+.tabs {
+  position: fixed;
+  z-index: 4;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: var(--tab-bar);
+  border-top: var(--hairline) solid var(--line);
+  background: var(--white);
+}
+
+.tabs ul {
+  display: grid;
+  grid-template-columns: 1fr 1fr 4.5rem 1fr 1fr;
+}
+
+.tab,
+.log {
+  position: relative;
+  display: grid;
+  height: 3.75rem;
+  align-content: center;
+  justify-items: center;
+  color: var(--ink-soft);
+  font-size: var(--text-caption);
+  font-weight: var(--weight-label);
+  line-height: var(--leading-snug);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.icon {
+  display: grid;
+  height: 1.75rem;
+  place-items: center;
+}
+
+.icon > svg {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.icon > .me {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+/* The open tab has a bar, a solid icon and heavier type, so it does not rest on colour. */
+.tab[aria-current] {
+  color: var(--ink);
+  font-weight: var(--weight-heading);
+}
+
+.tab[aria-current]::before {
+  position: absolute;
+  top: 0;
+  width: 2rem;
+  height: 0.2rem;
+  border-radius: 0 0 var(--radius-full) var(--radius-full);
+  background: var(--ink);
+  content: "";
+}
+
+.tab:focus-visible,
+.log:focus-visible {
+  outline-offset: calc(-1 * var(--focus));
+}
+
+.log {
+  align-content: end;
+  padding-bottom: 0.45rem;
+}
+
+/* A cup from above, handle and all, that stands proud of the bar. */
+.cup {
+  position: absolute;
+  top: -0.9rem;
+  display: grid;
+  width: 3rem;
+  height: 3rem;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: var(--cobalt);
+  color: var(--white);
+}
+
+.cup::after {
+  position: absolute;
+  z-index: -1;
+  right: -0.4rem;
+  bottom: 0.25rem;
+  width: 1.1rem;
+  height: 0.9rem;
+  border: 0.24rem solid var(--cobalt);
+  border-radius: 0.4rem;
+  background: var(--white);
+  content: "";
+  transform: rotate(35deg);
+}
+
+.cup svg {
+  width: 1.625rem;
+  height: 1.625rem;
+}
+
+.waiting {
+  position: absolute;
+  top: 0.2rem;
+  left: calc(50% + 0.6rem);
+  min-width: 1.25rem;
+  padding-inline: var(--space-1);
+  border: var(--stroke) solid var(--white);
+  border-radius: var(--radius-full);
+  background: var(--ink);
+  color: var(--white);
+  font-weight: var(--weight-strong);
+  line-height: 1.1rem;
+  text-align: center;
+}
+
+.wordmark,
+.demo {
+  display: none;
+}
+
+@media (max-width: 39.99rem) {
+  .tabs {
+    container-type: inline-size;
+  }
+
+  /* Writing a comment needs the bottom edge. */
+  .tabs[data-composing="true"] {
+    display: none;
+  }
+}
+
+/* Text so large that five names cannot sit side by side. The icons stay, and screen readers still get the names. */
+@container (max-width: 19rem) {
+  .tabs ul {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  .tabs .label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .cup {
+    top: 0.75rem;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .cup::after {
+    display: none;
+  }
+
+  .waiting {
+    left: 50%;
+  }
+}
+
+@media (min-width: 40rem) {
+  .tabs {
+    top: 0;
+    right: auto;
+    display: flex;
+    width: var(--side-rail);
+    height: auto;
+    flex-direction: column;
+    overflow-y: auto;
+    border-top: 0;
+    border-right: var(--hairline) solid var(--line);
+  }
+
+  .tabs ul {
+    display: block;
+    padding-block: var(--space-3);
+  }
+
+  .tab[aria-current]::before {
+    top: 0.75rem;
+    bottom: 0.75rem;
+    left: 0;
+    width: 0.2rem;
+    height: auto;
+    border-radius: 0 var(--radius-full) var(--radius-full) 0;
+  }
+
+  .log {
+    height: 5rem;
+  }
+
+  .cup {
+    top: 0.25rem;
+  }
+}
+
+@media (min-width: 60rem) {
+  .tabs {
+    padding: var(--space-6) var(--space-4) var(--space-4);
+  }
+
+  .wordmark {
+    display: block;
+    padding-inline: var(--space-3);
+    text-decoration: none;
+  }
+
+  .tabs ul {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-1);
+    padding-block: var(--space-5);
+  }
+
+  .tab,
+  .log {
+    height: 3rem;
+    align-content: center;
+    align-items: center;
+    justify-items: start;
+    padding: 0 var(--space-3);
+    border-radius: var(--radius-control);
+    font-size: var(--text-body);
+    grid-template-columns: 2rem auto;
+    gap: var(--space-3);
+  }
+
+  .icon {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .tab[aria-current] {
+    background: var(--glaze);
+  }
+
+  .tab[aria-current]::before {
+    display: none;
+  }
+
+  .middle {
+    margin-block: var(--space-2);
+  }
+
+  .log {
+    background: var(--cobalt);
+    color: var(--white);
+  }
+
+  .cup {
+    position: static;
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .cup::after {
+    display: none;
+  }
+
+  .waiting {
+    position: static;
+    border: 0;
+    line-height: 1.25rem;
+  }
+
+  .tab:has(.waiting) {
+    grid-template-columns: 2rem 1fr auto;
+    width: 100%;
+  }
+
+  .demo {
+    display: block;
+    margin-top: auto;
+    padding-inline: var(--space-3);
+  }
+}
+
+@media (min-width: 60rem) and (hover: hover) {
+  .tab:not([aria-current]):hover {
+    background: var(--milk);
+  }
+
+  .log:hover {
+    background: var(--cobalt-deep);
+  }
+}

@@ -1,0 +1,15 @@
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--ink);
+  font: var(--type-heading);
+  letter-spacing: var(--track-large);
+}
+
+.cup {
+  width: 2rem;
+  height: 2rem;
+  /* The drawing has clear space round it, which would set the cup in from the margin. */
+  margin-inline: -0.125rem;
+}

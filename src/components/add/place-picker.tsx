@@ -127,7 +127,7 @@ function DraggablePin({ map, at, placed, onMove }: DraggablePinProps) {
 
   return createPortal(
     <span className={styles.pin}>
-      <Cup flavours={[]} rim={placed ? "once" : "undecided"} detail="small" />
+      <Cup flavours={[]} rim={placed ? "back" : "none"} detail="small" />
     </span>,
     element,
   );

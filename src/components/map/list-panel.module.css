@@ -1,7 +1,7 @@
 .panel {
   position: relative;
   z-index: 1;
-  grid-area: 2 / 1;
+  grid-area: 1 / 1;
   align-self: end;
   height: var(--panel-height);
   pointer-events: none;
@@ -13,7 +13,6 @@
   display: flex;
   height: 100%;
   flex-direction: column;
-  padding-bottom: var(--bar);
   border-radius: var(--radius-panel) var(--radius-panel) 0 0;
   background: var(--white);
   box-shadow: var(--lift-panel);
@@ -64,14 +63,12 @@
 
 @media (min-width: 60rem), (min-width: 40rem) and (max-height: 34rem) {
   .panel {
-    grid-area: 2 / 1;
     height: 100%;
     border-right: var(--hairline) solid var(--line);
     background: var(--white);
   }
 
   .inner {
-    padding-bottom: 0;
     border-radius: 0;
     box-shadow: none;
   }

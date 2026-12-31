@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Regulars",
     short_name: "Regulars",
-    description: "A shared coffee map for friends.",
+    description: "The coffees you and your friends drink, ranked and mapped.",
     id: "/",
     start_url: "/",
     display: "standalone",

@@ -32,6 +32,7 @@
   justify-content: space-between;
   gap: var(--space-3);
   font-size: var(--text-title);
+  letter-spacing: var(--track-title);
   line-height: var(--leading-snug);
 }
 

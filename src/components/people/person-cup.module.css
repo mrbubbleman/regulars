@@ -1,0 +1,24 @@
+.person {
+  position: relative;
+  display: grid;
+  width: var(--avatar);
+  height: var(--avatar);
+  flex: none;
+  place-items: center;
+}
+
+.person > * {
+  grid-area: 1 / 1;
+}
+
+.person > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.person > span {
+  position: relative;
+  color: var(--ink-soft);
+  font-weight: var(--weight-strong);
+  line-height: 1;
+}

@@ -1,0 +1,63 @@
+.body {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.link {
+  width: 100%;
+  min-height: var(--thumb);
+  padding: var(--space-3);
+  border: var(--hairline) solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--milk);
+  font-size: var(--text-input);
+  text-overflow: ellipsis;
+}
+
+.reasons {
+  display: grid;
+  border-block: var(--hairline) solid var(--line);
+}
+
+.reasons label {
+  display: flex;
+  min-height: var(--target);
+  align-items: center;
+  gap: var(--space-3);
+  cursor: pointer;
+}
+
+.reasons input {
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  accent-color: var(--cobalt);
+}
+
+.body p {
+  max-width: var(--prose);
+}
+
+.menu button {
+  width: 100%;
+  min-height: var(--thumb);
+  border-top: var(--hairline) solid var(--line);
+  color: var(--cobalt);
+  font-weight: var(--weight-strong);
+}
+
+.more {
+  display: grid;
+  width: var(--target);
+  height: var(--target);
+  flex: none;
+  place-items: center;
+  margin-right: calc(-1 * var(--space-3));
+  border-radius: var(--radius-full);
+}
+
+@media (hover: hover) {
+  .more:hover {
+    background: var(--glaze);
+  }
+}

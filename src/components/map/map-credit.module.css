@@ -16,6 +16,14 @@
   text-decoration: none;
 }
 
+/* A finger's height, reaching up over the map. Not where the links take two lines and would cover each other. */
+@media not ((min-width: 40rem) and (max-width: 59.99rem)) {
+  .credit a {
+    margin-top: -1.25rem;
+    padding-top: 1.25rem;
+  }
+}
+
 .credit a:hover {
   text-decoration: underline;
 }

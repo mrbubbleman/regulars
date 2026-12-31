@@ -1,0 +1,104 @@
+.about,
+.private {
+  padding-top: var(--space-3);
+  font-size: var(--text-small);
+  line-height: var(--leading-snug);
+}
+
+.about {
+  color: var(--ink-soft);
+}
+
+.board {
+  margin-top: var(--space-3);
+}
+
+.board li {
+  border-bottom: var(--hairline) solid var(--line);
+}
+
+/* Sticks to whichever edge it would otherwise leave by. */
+.board li[data-me="true"] {
+  position: sticky;
+  z-index: 1;
+  top: var(--safe-top);
+  bottom: var(--tab-bar);
+  margin-inline: calc(-1 * var(--space-3));
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-control);
+  background: var(--glaze);
+}
+
+/* A city can have one very long name. */
+.scope {
+  padding-top: var(--space-2);
+  overflow-wrap: anywhere;
+}
+
+.trouble {
+  padding-top: var(--space-3);
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.place {
+  font: var(--type-title);
+  font-variant-numeric: tabular-nums;
+}
+
+.count {
+  flex: none;
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+  text-align: right;
+}
+
+.count strong {
+  display: block;
+  color: var(--ink);
+  font: var(--type-score);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--track-large);
+}
+
+.alone {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+}
+
+.city {
+  display: grid;
+  max-width: var(--dialog);
+  gap: var(--space-3);
+  padding-top: var(--space-5);
+}
+
+.city h2 {
+  font: var(--type-title);
+  letter-spacing: var(--track-title);
+}
+
+.city label {
+  font-weight: var(--weight-strong);
+}
+
+.city input {
+  min-height: var(--thumb);
+  margin-top: calc(-1 * var(--space-2));
+  padding-inline: var(--space-3);
+  border: var(--hairline) solid var(--steel);
+  border-radius: var(--radius-control);
+  background: var(--white);
+  font-size: var(--text-input);
+}
+
+/* Keeps a row that takes the focus clear of mine, and of the tabs. */
+.board a {
+  scroll-margin-block: calc(var(--space-7) * 2) calc(var(--tab-bar) + var(--space-7) * 2);
+}

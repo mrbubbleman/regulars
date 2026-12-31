@@ -12,19 +12,8 @@
 }
 
 .header h1 {
-  font-family: var(--font-display);
-  font-size: var(--text-heading);
-  font-weight: var(--weight-body);
-  line-height: var(--leading-tight);
-}
-
-.back {
-  display: flex;
-  min-height: var(--target);
-  align-items: center;
-  margin-left: calc(-1 * var(--space-1));
-  font-weight: var(--weight-strong);
-  text-decoration: none;
+  font: var(--type-heading);
+  letter-spacing: var(--track-large);
 }
 
 @media (min-width: 60rem) {
@@ -40,6 +29,6 @@
   }
 
   .header h1 {
-    font-size: var(--text-wordmark);
+    font-size: var(--text-display);
   }
 }

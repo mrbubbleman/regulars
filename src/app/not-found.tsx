@@ -11,7 +11,7 @@ export default function NotFound() {
       <h1>Page not found</h1>
       <p>The link may be wrong or out of date.</p>
       <Link href="/" className={button.primary}>
-        Go to the map
+        Go to the feed
       </Link>
     </main>
   );

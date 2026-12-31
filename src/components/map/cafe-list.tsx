@@ -2,38 +2,48 @@
 
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { WantButton } from "../coffee/want-button";
 import { Cup } from "../cup/cup";
 import { VerdictMark } from "../icons";
 import button from "../ui/button.module.css";
-import { flavourWords, whenWords } from "../words";
-import type { CafeView, CoffeeView, Filter } from "./cafe-view";
+import { Score } from "../ui/score";
+import { cafeHref, logHref } from "../view";
+import { VERDICT_WORDS } from "../words";
+import type { CafeView, List } from "./cafe-view";
 import styles from "./cafe-list.module.css";
 
-const LATEST = 3;
-
-const EMPTY: Record<Filter, string> = {
+const EMPTY: Record<List, string> = {
   everyone: "No coffees yet. Log your first one and its cup will appear on the map.",
-  me: "You have not logged a coffee yet.",
-  new: "Nothing to suggest at the moment. Cafés appear here when a friend would go back to one you have not tried.",
+  been: "You have not logged a coffee yet. Cafés join this list when you do, best first.",
+  want: "Nothing here yet. Press “Want to try” on any café and it will wait for you here.",
+  "for-you":
+    "Nothing to suggest yet. Cafés appear here when someone you follow would go back to one you have not tried.",
 };
 
 interface CafeListProps {
   cafes: readonly CafeView[];
-  filter: Filter;
+  list: List;
+  isFiltered: boolean;
   selected: string | null;
+  wanted: ReadonlySet<string>;
   onSelect: (key: string | null) => void;
   onEveryone: () => void;
+  onClear: () => void;
 }
 
-export function CafeList({ cafes, filter, selected, onSelect, onEveryone }: CafeListProps) {
+export function CafeList(props: CafeListProps) {
+  const { cafes, list, isFiltered, selected, wanted, onSelect, onEveryone, onClear } = props;
   if (cafes.length === 0) {
     return (
       <div className={styles.empty}>
-        <Cup flavours={[]} rim="undecided" detail="large" className={styles.emptyCup} />
-        <p>{EMPTY[filter]}</p>
-        {filter === "everyone" ? null : (
+        <p>{isFiltered ? "No café here matches your filters." : EMPTY[list]}</p>
+        {isFiltered ? (
+          <button type="button" className={button.secondary} onClick={onClear}>
+            Clear filters
+          </button>
+        ) : list === "everyone" ? null : (
           <button type="button" className={button.secondary} onClick={onEveryone}>
-            Show everyone
+            Show everyone’s cafés
           </button>
         )}
       </div>
@@ -41,11 +51,13 @@ export function CafeList({ cafes, filter, selected, onSelect, onEveryone }: Cafe
   }
   return (
     <ul className={styles.list}>
-      {cafes.map((cafe) => (
+      {cafes.map((cafe, index) => (
         <CafeRow
           key={cafe.key}
           cafe={cafe}
+          heading={list === "been" && cafes[index - 1]?.rim !== cafe.rim}
           open={cafe.key === selected}
+          wanted={wanted.has(cafe.key)}
           onToggle={() => onSelect(cafe.key === selected ? null : cafe.key)}
         />
       ))}
@@ -53,7 +65,16 @@ export function CafeList({ cafes, filter, selected, onSelect, onEveryone }: Cafe
   );
 }
 
-function CafeRow({ cafe, open, onToggle }: { cafe: CafeView; open: boolean; onToggle: () => void }) {
+interface CafeRowProps {
+  cafe: CafeView;
+  /** Whether a new verdict starts here. */
+  heading: boolean;
+  open: boolean;
+  wanted: boolean;
+  onToggle: () => void;
+}
+
+function CafeRow({ cafe, heading, open, wanted, onToggle }: CafeRowProps) {
   const row = useRef<HTMLLIElement>(null);
 
   // Focus stays where it was: on the pin when the pin was tapped.
@@ -71,80 +92,52 @@ function CafeRow({ cafe, open, onToggle }: { cafe: CafeView; open: boolean; onTo
 
   return (
     <li ref={row} className={styles.row} data-open={open}>
+      {heading && cafe.rim !== "none" ? (
+        <p className={styles.heading}>
+          <VerdictMark verdict={cafe.rim} />
+          {VERDICT_WORDS[cafe.rim]}
+        </p>
+      ) : null}
       <button type="button" className={styles.summary} aria-expanded={open} onClick={onToggle}>
+        {cafe.place === null ? null : (
+          <span className={styles.place}>
+            <span className="visually-hidden">Number </span>
+            {cafe.place}
+          </span>
+        )}
         <Cup flavours={cafe.flavours} rim={cafe.rim} detail="small" className={styles.cup} />
         <span className={styles.text}>
           <span className={styles.name}>{cafe.name}</span>
-          {cafe.goBack ? (
-            <span className={styles.verdict}>
-              <VerdictMark goBack />
-              <span>{cafe.goBack}</span>
-            </span>
-          ) : null}
-          {cafe.reason ? <span className={styles.reason}>{cafe.reason}</span> : null}
-          {cafe.once ? (
-            <span className={styles.verdict}>
-              <VerdictMark goBack={false} />
-              <span>{cafe.once}</span>
-            </span>
-          ) : null}
-          {cafe.coffees.length === 0 ? <span className={styles.reason}>No coffees here yet</span> : null}
+          {cafe.address ? <span className={styles.soft}>{cafe.address}</span> : null}
+          {cafe.place === null
+            ? cafe.verdicts.map(({ verdict, words }) => (
+                <span key={verdict} className={styles.verdict}>
+                  <VerdictMark verdict={verdict} />
+                  <span>{words}</span>
+                </span>
+              ))
+            : null}
+          {cafe.reason ? <span className={styles.soft}>{cafe.reason}</span> : null}
+          {cafe.verdicts.length === 0 ? <span className={styles.soft}>No coffees here yet</span> : null}
         </span>
+        {cafe.score ? (
+          <span className={styles.score}>
+            <Score value={cafe.score.value} />
+            {cafe.place === null ? <span>{cafe.score.of}</span> : null}
+          </span>
+        ) : null}
       </button>
       {open ? (
         <div className={styles.details}>
-          {cafe.address ? <p className={styles.address}>{cafe.address}</p> : null}
-          {cafe.regulars ? <p className={styles.address}>{cafe.regulars}</p> : null}
-          <Link href={`/add?cafe=${encodeURIComponent(cafe.key)}`} className={button.secondary}>
-            Log a coffee here
+          <Link href={cafeHref(cafe.key)} className={button.secondary}>
+            Open<span className="visually-hidden"> {cafe.name}</span>
           </Link>
-          {cafe.coffees.length > 0 ? (
-            <ul className={styles.coffees}>
-              {cafe.coffees.slice(0, LATEST).map((view) => (
-                <CoffeeLine key={view.coffee.id} {...view} />
-              ))}
-            </ul>
-          ) : null}
+          <Link href={logHref(cafe.key)} className={button.secondary}>
+            Log here
+          </Link>
+          {cafe.hasBeen ? null : <WantButton cafe={cafe.cafe} wanted={wanted} />}
         </div>
       ) : null}
     </li>
-  );
-}
-
-function CoffeeLine({ coffee, who }: CoffeeView) {
-  return (
-    <li className={styles.coffee}>
-      <VerdictMark goBack={coffee.goBack} />
-      <div>
-        <p className={styles.who}>
-          <strong>{who}</strong>, {whenWords(coffee.hadAt, new Date())}
-          <span className="visually-hidden">. {coffee.goBack ? "Would go back." : "Once was enough."}</span>
-        </p>
-        <p className={styles.what}>
-          {coffee.drink}, {flavourWords(coffee.flavours)}
-        </p>
-        {coffee.note ? <p>{coffee.note}</p> : null}
-        {coffee.photoUrl ? (
-          // Already sized on the device, and often a data: URL, so there is nothing for next/image to do.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img className={styles.photo} src={coffee.photoUrl} alt={`${who}: ${coffee.drink}`} loading="lazy" />
-        ) : null}
-      </div>
-    </li>
-  );
-}
-
-/** Empty cups waiting to be filled. */
-export function LoadingList() {
-  return (
-    <div role="status">
-      <span className="visually-hidden">Getting your coffees</span>
-      {[0, 1, 2, 3].map((row) => (
-        <div key={row} className={styles.placeholder}>
-          <Cup flavours={[]} rim="undecided" detail="small" className={styles.cup} />
-          <span />
-        </div>
-      ))}
-    </div>
   );
 }

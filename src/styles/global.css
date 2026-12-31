@@ -14,15 +14,24 @@ html {
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 100%;
+  font-synthesis: none;
   font-weight: var(--weight-body);
   line-height: var(--leading-body);
+  /* Keyboard focus never stops behind the tab bar. */
+  scroll-padding-block: calc(var(--safe-top) + var(--space-4)) calc(var(--tab-bar) + var(--space-5));
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Pages with a bar of their own along the bottom. */
+html:has([data-bottom-bar]) {
+  scroll-padding-bottom: calc(var(--tab-bar) + var(--button) + var(--space-7));
+}
+
 body {
   min-height: 100dvh;
+  font-size: var(--text-body);
   overflow-wrap: break-word;
 }
 
@@ -33,6 +42,11 @@ textarea {
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
+}
+
+input,
+textarea {
+  font-size: var(--text-input);
 }
 
 button {
@@ -65,9 +79,9 @@ legend {
   padding: 0;
 }
 
-/* Bagel Fat One joins "ff" into something closer to a quotation mark, and "coffee" is most of what it says here. */
+/* Tight tracking closes the gaps between words too, and "1 of" starts to read as one. */
 h1 {
-  font-variant-ligatures: none;
+  word-spacing: 0.06em;
 }
 
 h1,

@@ -1,0 +1,150 @@
+.page {
+  display: flex;
+  max-width: calc(var(--dialog) + var(--space-4) * 2);
+  min-height: 100dvh;
+  flex-direction: column;
+  margin-inline: auto;
+  padding: calc(var(--space-1) + var(--safe-top)) var(--space-4) calc(var(--space-4) + var(--safe-bottom));
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-inline: calc(-1 * var(--space-3));
+}
+
+.top button:disabled {
+  color: var(--steel);
+  cursor: default;
+  text-decoration: none;
+}
+
+.saved {
+  display: flex;
+  padding-inline: var(--space-3);
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: var(--weight-strong);
+}
+
+/* Kept with the answers, so the whole question is read and answered in one place. */
+.ask {
+  margin-top: auto;
+  padding-block: var(--space-6) var(--space-5);
+}
+
+.ask h1,
+.result h1,
+.nothing h1 {
+  font: var(--type-heading);
+  letter-spacing: var(--track-large);
+}
+
+.ask p,
+.result > p {
+  margin-top: var(--space-2);
+  color: var(--ink-soft);
+}
+
+/* The lower part of a phone, where one thumb reaches both. */
+.targets {
+  display: grid;
+  grid-auto-rows: minmax(min-content, 15rem);
+  gap: var(--space-3);
+}
+
+.target {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border: var(--stroke) solid var(--steel);
+  border-radius: var(--radius-panel);
+  background: var(--white);
+  transition: transform var(--quick) var(--ease);
+}
+
+.target:active {
+  border-color: var(--ink);
+  transform: scale(0.98);
+}
+
+.cup {
+  width: min(8.5rem, 35vw);
+  height: auto;
+}
+
+.choice {
+  /* A name can be one long word. */
+  overflow-wrap: anywhere;
+  display: grid;
+  gap: var(--space-1);
+  line-height: var(--leading-snug);
+}
+
+.name {
+  font-size: var(--text-title);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--track-title);
+}
+
+.when {
+  color: var(--ink-soft);
+  font-size: var(--text-small);
+}
+
+.result {
+  display: grid;
+  gap: var(--space-2);
+  padding-block: var(--space-5);
+}
+
+.bar {
+  position: sticky;
+  bottom: 0;
+  display: grid;
+  gap: var(--space-1);
+  margin-top: auto;
+  padding-top: var(--space-3);
+  background: var(--milk);
+}
+
+.nothing {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-3);
+  padding-block: var(--space-6);
+}
+
+@media (max-width: 22rem) {
+  .cup {
+    width: 25vw;
+  }
+}
+
+@media (hover: hover) {
+  .target:hover {
+    border-color: var(--cobalt);
+  }
+}
+
+@media (min-width: 60rem) {
+  .page {
+    padding-top: var(--space-7);
+  }
+
+  .ask {
+    margin-top: 0;
+  }
+
+  .targets {
+    grid-auto-rows: 11.5rem;
+  }
+
+  .bar {
+    margin-top: 0;
+  }
+}
